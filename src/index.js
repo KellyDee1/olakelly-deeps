@@ -256,13 +256,13 @@ if (path === "/api/check-setup-key" && method === "GET") {
         if (!Array.isArray(body.permissions)) {
           return json({ error: "Permissions must be an array." }, 400);
         }
-        await env.DB.prepare("DELETE FROM permissions WHERE user_id = ?")
+         env.DB.prepare("DELETE FROM permissions WHERE user_id = ?")
           .bind(id).run();
         for (const item of body.permissions) {
           if (typeof item.feature === "string") {
             await env.DB.prepare(
               "INSERT INTO permissions (user_id, feature, enabled) VALUES (?, ?, ?)"
-            ).bind(id, item.feature, item.enabled ? 1 : 0).run();
+            ).bind(idawait, item.feature, item.enabled ? 1 : 0).run();
           }
         }
         return json({ success: true });
@@ -283,10 +283,12 @@ export default {
   async fetch(request, env) {
     try {
       return await handle(request, env);
-    } } catch (error) {
-  console.error("OLAKELLY DEEPS ERROR:", error.message);
-  return json({
-    error: "Server error",
-    details: error.message
-  }, 500);
-}
+    } catch (error) {
+      console.error("OLAKELLY DEEPS ERROR:", error.message);
+      return json({
+        error: "Server error",
+        details: error.message
+      }, 500);
+    }
+  }
+};

@@ -43,7 +43,7 @@ document.getElementById("setup").addEventListener("submit",async e=>{
    })
   });
   const result=await response.json();
-  message.textContent=result.message||result.error||"Request completed.";
+  message.textContent=(result.error||result.message||"Request completed.")+(result.details?" — "+result.details:"");
   if(response.ok)e.target.reset();
  }catch(error){
   message.textContent="Connection failed. Please try again.";

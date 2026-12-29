@@ -1,0 +1,13 @@
+name = "olakelly-deeps"
+main = "src/index.js"
+compatibility_date = "2026-12-29"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "olakelly-deeps-db"
+database_id = "c946f53b-60b5-4590-b058-5d8e2fb8639f"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]

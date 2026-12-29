@@ -1,137 +1,228 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#100d20">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090914">
 <title>OLAKELLY DEEPS</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#100d20;color:#fff;font-family:Arial,sans-serif}
-button,input,textarea,select{font:inherit}
-button{cursor:pointer}
-.hidden{display:none!important}
-.login{min-height:100vh;display:grid;place-items:center;padding:20px}
-.panel{background:#1c1830;border:1px solid #393052;border-radius:20px;padding:24px}
-.login .panel{width:100%;max-width:420px}
-.logo{font-size:26px;font-weight:900;letter-spacing:2px}
-.logo span{color:#a47aff}
-.muted{color:#aaa3bd;font-size:13px;line-height:1.6}
-.field{width:100%;padding:14px;margin:9px 0;background:#100d20;border:1px solid #403653;border-radius:11px;color:white}
-.primary{background:linear-gradient(100deg,#895aff,#d65abf);border:0;color:white;padding:14px;border-radius:11px;font-weight:bold}
-.wide{width:100%}
-.app{min-height:100vh;display:flex}
-.sidebar{width:230px;background:#171328;padding:22px 15px}
-.nav{display:block;width:100%;padding:13px;margin-top:8px;text-align:left;border:0;border-radius:10px;background:transparent;color:#ccc}
-.nav.active,.nav:hover{background:#30234c;color:white}
-.content{flex:1;min-width:0;padding:24px}
-.mobile{display:none;background:#171328;padding:10px;gap:7px;overflow:auto}
-.mobile button{white-space:nowrap}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:25px}
-h2{font-size:18px}
-.section{display:none;margin-top:22px}
-.section.active{display:block}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-top:20px}
-.tile{background:#1c1830;border:1px solid #342c49;border-radius:17px;padding:20px}
-.tile p{color:#aaa3bd;font-size:13px;line-height:1.6}
-.symbol{font-size:28px}
-.action{padding:11px 15px;border:1px solid #59467f;background:#29203e;color:white;border-radius:10px}
-.preview{max-width:100%;max-height:260px;border-radius:12px;margin-top:15px}
-.status{font-size:12px;color:#d9baff;line-height:1.6}
-select{width:100%;padding:13px;background:#100d20;color:white;border:1px solid #403653;border-radius:10px;margin:10px 0}
-video{width:100%;max-width:500px;border-radius:12px;margin-top:15px}
-@media(max-width:700px){.app{display:block}.sidebar{display:none}.mobile{display:flex}.content{padding:17px}}
+body{
+ margin:0;
+ min-height:100vh;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(145deg,#090914,#17102b,#090914);
+ color:white;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px
+}
+.panel{
+ width:100%;
+ max-width:430px;
+ background:#171528;
+ border:1px solid #393052;
+ border-radius:22px;
+ padding:30px;
+ box-shadow:0 20px 60px #0008
+}
+h1{
+ text-align:center;
+ font-size:27px;
+ letter-spacing:2px;
+ color:#c8a5ff
+}
+.subtitle{text-align:center;color:#aaa;margin-bottom:28px}
+label{display:block;margin:17px 0 8px;color:#ddd}
+input{
+ width:100%;
+ padding:15px;
+ border-radius:10px;
+ border:1px solid #49405f;
+ background:#0c0b18;
+ color:white;
+ font-size:16px
+}
+button{
+ width:100%;
+ padding:15px;
+ border:0;
+ border-radius:10px;
+ background:linear-gradient(90deg,#843dff,#d04dce);
+ color:white;
+ font-weight:bold;
+ font-size:16px;
+ margin-top:22px;
+ cursor:pointer
+}
+button:disabled{opacity:.6}
+#message{text-align:center;margin-top:16px;color:#ff8c9b}
+#dashboard{display:none;max-width:650px}
+.feature{
+ padding:18px;
+ margin-top:14px;
+ border:1px solid #393052;
+ border-radius:12px;
+ background:#211b35
+}
+.small{text-align:center;color:#999;font-size:12px;margin-top:25px}
 </style>
 </head>
+
 <body>
-<div id="login" class="login">
- <div class="panel">
-  <div class="logo">OLAKELLY <span>DEEPS</span></div>
-  <p class="muted">Your private creative world for AI images, videos and avatars.</p>
-  <h2>Welcome back</h2>
-  <input id="username" class="field" placeholder="Username" autocomplete="username">
-  <input id="password" class="field" type="password" placeholder="Password" autocomplete="current-password">
-  <button class="primary wide" onclick="enterPreview()">Enter preview</button>
-  <p class="muted">Private platform. Super Admin controls account access.</p>
-  <p class="status">Preview only. Secure login will be connected before real accounts are activated.</p>
- </div>
+
+<div class="panel" id="login">
+<h1>OLAKELLY DEEPS</h1>
+<p class="subtitle">Your private AI creative world</p>
+
+<form id="loginForm">
+<label>Username</label>
+<input id="username" autocomplete="username" required>
+
+<label>Password</label>
+<input id="password" type="password"
+autocomplete="current-password" required>
+
+<button id="loginButton" type="submit">SECURE LOGIN</button>
+</form>
+
+<p id="message"></p>
+<p class="small">PRIVATE ACCESS ONLY</p>
 </div>
-<div id="app" class="app hidden">
- <aside class="sidebar">
-  <div class="logo">OLAKELLY <span>DEEPS</span></div>
-  <p class="muted">PRIVATE CREATIVE STUDIO</p>
-  <button class="nav active" onclick="showPage('home',this)">⌂ Dashboard</button>
-  <button class="nav" onclick="showPage('characters',this)">◉ My Characters</button>
-  <button class="nav" onclick="showPage('images',this)">▧ Image Studio</button>
-  <button class="nav" onclick="showPage('videos',this)">▷ Video Studio</button>
-  <button class="nav" onclick="showPage('live',this)">◎ Live Avatar</button>
-  <button class="nav" onclick="showPage('projects',this)">▤ My Projects</button>
-  <button class="nav" onclick="showPage('admin',this)">♙ Admin</button>
-  <button class="nav" onclick="showPage('settings',this)">⚙ Settings</button>
-  <button class="nav" onclick="logout()">↪ Sign out</button>
- </aside>
- <div style="flex:1;min-width:0">
-  <div class="mobile">
-   <button class="action" onclick="showPage('home')">Home</button>
-   <button class="action" onclick="showPage('characters')">Characters</button>
-   <button class="action" onclick="showPage('images')">Images</button>
-   <button class="action" onclick="showPage('videos')">Videos</button>
-   <button class="action" onclick="showPage('live')">Live</button>
-   <button class="action" onclick="showPage('admin')">Admin</button>
-  </div>
-  <main class="content">
-   <div class="top">
-    <div><p class="status">YOUR PRIVATE CREATIVE SPACE</p><h1 id="pageTitle">Dashboard</h1></div>
-    <button class="action" onclick="logout()">Sign out</button>
-   </div>
-   <div id="home" class="section active">
-    <p class="muted">Bring your imagination to life.</p>
-    <div class="grid">
-     <div class="tile"><div class="symbol">◉</div><h2>AI Characters</h2><p>Upload character references.</p><button class="action" onclick="showPage('characters')">Open studio</button></div>
-     <div class="tile"><div class="symbol">▧</div><h2>Image Studio</h2><p>Prepare creative images.</p><button class="action" onclick="showPage('images')">Open studio</button></div>
-     <div class="tile"><div class="symbol">▷</div><h2>Video Studio</h2><p>Plan short-form videos.</p><button class="action" onclick="showPage('videos')">Open studio</button></div>
-     <div class="tile"><div class="symbol">◎</div><h2>Live Avatar</h2><p>Explore an avatar camera experience.</p><button class="action" onclick="showPage('live')">Open studio</button></div>
-    </div>
-   </div>
-   <div id="characters" class="section">
-    <div class="panel"><h2>My AI Characters</h2><p class="muted">Upload a character reference image.</p><input type="file" accept="image/*" onchange="previewImage(event,'characterPreview')"><div id="characterPreview"></div><p class="status">AI animation requires a connected generation service.</p></div>
-   </div>
-   <div id="images" class="section">
-    <div class="panel"><h2>Image Studio</h2><p class="muted">Upload an image to preview it.</p><input type="file" accept="image/*" onchange="previewImage(event,'imagePreview')"><div id="imagePreview"></div><p class="status">AI image generation needs a connected image engine.</p></div>
-   </div>
-   <div id="videos" class="section">
-    <div class="panel"><h2>Video Studio</h2><p class="muted">Prepare a video project.</p><input class="field" placeholder="Project title"><select><option>YouTube Shorts</option><option>TikTok</option><option>Instagram Reels</option><option>Other</option></select><textarea class="field" rows="4" placeholder="Describe your video idea"></textarea><button class="primary wide" onclick="alert('Project planner ready. Connect an AI video service to render.')">Prepare project</button><p class="status">Video rendering needs an AI video service.</p></div>
-   </div>
-   <div id="live" class="section">
-    <div class="panel"><h2>Live Avatar</h2><p class="muted">Choose a platform.</p><select><option>In-app avatar demo</option><option>WhatsApp</option><option>Instagram</option><option>Facebook Messenger</option><option>TikTok</option><option>Snapchat</option><option>Telegram</option><option>Signal</option><option>Google Meet</option><option>Google Chat</option><option>Zoom</option><option>Microsoft Teams</option><option>Discord</option><option>Other</option></select><button class="action" onclick="startCamera()">Test camera preview</button><video id="camera" autoplay playsinline muted class="hidden"></video><p class="status">Camera preview only. AI motion tracking and external app camera integration require additional services.</p></div>
-   </div>
-   <div id="projects" class="section"><div class="panel"><h2>My Projects</h2><p class="muted">Saved projects will appear here after cloud storage is connected.</p></div></div>
-   <div id="admin" class="section"><div class="panel"><h2>Super Admin</h2><p class="muted">Planned controls: create accounts, set passwords, assign permissions, suspend users and manage registered devices.</p><p class="status">Admin controls must be secured on the server before production use.</p></div></div>
-   <div id="settings" class="section"><div class="panel"><h2>Security & Settings</h2><p class="muted">Account security and device registration.</p><p class="status">Real authentication and one-device enforcement must be implemented on the server.</p></div></div>
-  </main>
- </div>
+
+<div class="panel" id="dashboard">
+<h1>OLAKELLY DEEPS</h1>
+<p class="subtitle">Welcome, <span id="welcome"></span></p>
+
+<div class="feature">
+<h3>AI Studio</h3>
+<p>Your creative workspace will appear here.</p>
 </div>
+
+<div class="feature">
+<h3>Animation Studio</h3>
+<p>Animate your AI characters and create videos.</p>
+</div>
+
+<div class="feature">
+<h3>Live Avatar</h3>
+<p>Your virtual communication workspace.</p>
+</div>
+
+<div class="feature">
+<h3>My Projects</h3>
+<p>Your saved creative projects.</p>
+</div>
+
+<button id="logoutButton">LOG OUT</button>
+</div>
+
 <script>
-function enterPreview(){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden')}
-function logout(){document.getElementById('app').classList.add('hidden');document.getElementById('login').classList.remove('hidden')}
-function showPage(id,button){
- document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.getElementById('pageTitle').textContent=id.charAt(0).toUpperCase()+id.slice(1);
- document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
- if(button)button.classList.add('active');
+const loginPanel = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+const loginButton = document.getElementById("loginButton");
+
+function showLogin(text = "") {
+ dashboard.style.display = "none";
+ loginPanel.style.display = "block";
+ message.textContent = text;
 }
-function previewImage(event,target){
- const file=event.target.files[0];if(!file||!file.type.startsWith('image/'))return;
- const reader=new FileReader();
- reader.onload=e=>{const img=document.createElement('img');img.className='preview';img.src=e.target.result;img.alt='Image preview';document.getElementById(target).replaceChildren(img)};
- reader.readAsDataURL(file);
+
+function showDashboard(user) {
+ loginPanel.style.display = "none";
+ dashboard.style.display = "block";
+ document.getElementById("welcome").textContent =
+   user.username;
 }
-async function startCamera(){
- try{const stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});const v=document.getElementById('camera');v.srcObject=stream;v.classList.remove('hidden')}
- catch(e){alert('Camera permission was not granted or camera is unavailable.')}
+
+function getDeviceId() {
+ let id = localStorage.getItem("olakelly_device_id");
+
+ if (!id) {
+   id = crypto.randomUUID();
+   localStorage.setItem("olakelly_device_id", id);
+ }
+
+ return id;
 }
+
+async function checkSession() {
+ try {
+   const response = await fetch("/api/me", {
+     credentials: "same-origin"
+   });
+
+   if (!response.ok) {
+     showLogin();
+     return;
+   }
+
+   const data = await response.json();
+   showDashboard(data.user);
+
+ } catch (error) {
+   showLogin("Unable to connect. Please try again.");
+ }
+}
+
+document.getElementById("loginForm")
+.addEventListener("submit", async function(event) {
+ event.preventDefault();
+
+ loginButton.disabled = true;
+ loginButton.textContent = "VERIFYING...";
+ message.textContent = "";
+
+ try {
+   const response = await fetch("/api/login", {
+     method: "POST",
+     credentials: "same-origin",
+     headers: {
+       "Content-Type": "application/json"
+     },
+     body: JSON.stringify({
+       username: document.getElementById("username").value.trim(),
+       password: document.getElementById("password").value,
+       deviceId: getDeviceId()
+     })
+   });
+
+   const data = await response.json();
+
+   if (!response.ok || !data.success) {
+     showLogin(data.error || "Login failed.");
+     return;
+   }
+
+   document.getElementById("password").value = "";
+   showDashboard(data.user);
+
+ } catch (error) {
+   showLogin("Connection error. Please try again.");
+ } finally {
+   loginButton.disabled = false;
+   loginButton.textContent = "SECURE LOGIN";
+ }
+});
+
+document.getElementById("logoutButton")
+.addEventListener("click", async function() {
+ try {
+   await fetch("/api/logout", {
+     method: "POST",
+     credentials: "same-origin"
+   });
+ } finally {
+   showLogin("You have been logged out.");
+ }
+});
+
+checkSession();
 </script>
+
 </body>
 </html>

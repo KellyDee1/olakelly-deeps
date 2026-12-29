@@ -283,8 +283,10 @@ export default {
   async fetch(request, env) {
     try {
       return await handle(request, env);
-    } catch (error) {
-      return json({ error: "Server error. Check the Worker logs." }, 500);
-    }
-  }
-};
+    } } catch (error) {
+  console.error("OLAKELLY DEEPS ERROR:", error.message);
+  return json({
+    error: "Server error",
+    details: error.message
+  }, 500);
+}

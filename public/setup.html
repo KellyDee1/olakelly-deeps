@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLAKELLY DEEPS — Admin Setup</title>
+<style>
+body{font-family:Arial;background:#101020;color:white;padding:25px}
+main{max-width:420px;margin:50px auto;background:#20203a;padding:25px;border-radius:18px}
+input,button{box-sizing:border-box;width:100%;padding:14px;margin:10px 0;border-radius:9px;border:0}
+button{background:#9b72ff;color:white;font-weight:bold}
+p{color:#ddd}
+</style>
+</head>
+<body>
+<main>
+<h2>OLAKELLY DEEPS</h2>
+<p>Create your Super Admin account.</p>
+<form id="setup">
+<label>Username</label>
+<input value="O.Kelly FLY" readonly>
+<label>Setup key</label>
+<input id="key" type="password" required autocomplete="off">
+<label>New admin password</label>
+<input id="password" type="password" minlength="12" required autocomplete="new-password">
+<button type="submit">Create Super Admin</button>
+</form>
+<p id="message"></p>
+</main>
+<script>
+document.getElementById("setup").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const message=document.getElementById("message");
+ message.textContent="Creating account...";
+ try{
+  const response=await fetch("/api/setup",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    username:"O.Kelly FLY",
+    password:document.getElementById("password").value,
+    setupKey:document.getElementById("key").value
+   })
+  });
+  const result=await response.json();
+  message.textContent=result.message||result.error||"Request completed.";
+  if(response.ok)e.target.reset();
+ }catch(error){
+  message.textContent="Connection failed. Please try again.";
+ }
+});
+</script>
+</body>
+</html>

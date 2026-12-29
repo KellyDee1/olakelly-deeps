@@ -22,7 +22,7 @@ body{
 }
 .panel{
  width:100%;
- max-width:430px;
+ max-width:650px;
  background:#171528;
  border:1px solid #393052;
  border-radius:22px;
@@ -44,7 +44,8 @@ input{
  border:1px solid #49405f;
  background:#0c0b18;
  color:white;
- font-size:16px
+ font-size:16px;
+ margin-bottom:8px
 }
 button{
  width:100%;
@@ -54,13 +55,17 @@ button{
  background:linear-gradient(90deg,#843dff,#d04dce);
  color:white;
  font-weight:bold;
- font-size:16px;
- margin-top:22px;
+ font-size:15px;
+ margin-top:12px;
  cursor:pointer
 }
 button:disabled{opacity:.6}
-#message{text-align:center;margin-top:16px;color:#ff8c9b}
-#dashboard{display:none;max-width:650px}
+#message,#adminMessage{
+ text-align:center;
+ margin-top:16px;
+ color:#ff9baa
+}
+#dashboard{display:none}
 .feature{
  padding:18px;
  margin-top:14px;
@@ -69,6 +74,7 @@ button:disabled{opacity:.6}
  background:#211b35
 }
 .small{text-align:center;color:#999;font-size:12px;margin-top:25px}
+#adminPanel{display:none}
 </style>
 </head>
 
@@ -117,6 +123,25 @@ autocomplete="current-password" required>
 <p>Your saved creative projects.</p>
 </div>
 
+<div id="adminPanel">
+<h2>Super Admin Control</h2>
+
+<div class="feature">
+<h3>Create User</h3>
+<input id="newUsername" placeholder="New username">
+<input id="newPassword" type="password"
+placeholder="Temporary password (12+ characters)">
+<button id="createUserButton" type="button">CREATE USER</button>
+<p id="adminMessage"></p>
+</div>
+
+<div class="feature">
+<h3>Manage Users</h3>
+<button id="refreshUsersButton" type="button">REFRESH USERS</button>
+<div id="userList"></div>
+</div>
+</div>
+
 <button id="logoutButton">LOG OUT</button>
 </div>
 
@@ -125,27 +150,26 @@ const loginPanel = document.getElementById("login");
 const dashboard = document.getElementById("dashboard");
 const message = document.getElementById("message");
 const loginButton = document.getElementById("loginButton");
+const adminPanel = document.getElementById("adminPanel");
 
 function showLogin(text = "") {
  dashboard.style.display = "none";
  loginPanel.style.display = "block";
+ adminPanel.style.display = "none";
  message.textContent = text;
 }
 
 function showDashboard(user) {
-  loginPanel.style.display = "none";
-  dashboard.style.display = "block";
-  document.getElementById("welcome").textContent = user.username;
+ loginPanel.style.display = "none";
+ dashboard.style.display = "block";
+ document.getElementById("welcome").textContent = user.username;
 
-  const adminPanel = document.getElementById("adminPanel");
-
-  if (user.role === "admin") {
-    adminPanel.style.display = "block";
-    loadUsers();
-  } else {
-    adminPanel.style.display = "none";
-  }
-}
+ if (user.role === "admin") {
+   adminPanel.style.display = "block";
+   loadUsers();
+ } else {
+   adminPanel.style.display = "none";
+ }
 }
 
 function getDeviceId() {
@@ -162,7 +186,7 @@ function getDeviceId() {
 async function checkSession() {
  try {
    const response = await fetch("/api/me", {
-     credentials: "same-origin"
+     credentials: "include"
    });
 
    if (!response.ok) {
@@ -171,6 +195,12 @@ async function checkSession() {
    }
 
    const data = await response.json();
+
+   if (!data.user || data.user.status !== "active") {
+     showLogin();
+     return;
+   }
+
    showDashboard(data.user);
 
  } catch (error) {
@@ -189,7 +219,7 @@ document.getElementById("loginForm")
  try {
    const response = await fetch("/api/login", {
      method: "POST",
-     credentials: "same-origin",
+     credentials: "include",
      headers: {
        "Content-Type": "application/json"
      },
@@ -223,156 +253,176 @@ document.getElementById("logoutButton")
  try {
    await fetch("/api/logout", {
      method: "POST",
-     credentials: "same-origin"
+     credentials: "include"
    });
  } finally {
    showLogin("You have been logged out.");
  }
 });
 
-checkSession();
- 
 async function adminRequest(url, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    credentials: "same-origin",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {})
-    }
-  });
+ const response = await fetch(url, {
+   ...options,
+   credentials: "include",
+   headers: {
+     "Content-Type": "application/json",
+     ...(options.headers || {})
+   }
+ });
 
-  const data = await response.json();
+ const data = await response.json();
 
-  if (!response.ok) {
-    throw new Error(data.error || "Request failed.");
-  }
+ if (!response.ok) {
+   throw new Error(data.error || "Request failed.");
+ }
 
-  return data;
+ return data;
 }
 
 async function createUser() {
-  const username = document.getElementById("newUsername").value.trim();
-  const password = document.getElementById("newPassword").value;
-  const message = document.getElementById("adminMessage");
+ const username = document.getElementById("newUsername").value.trim();
+ const password = document.getElementById("newPassword").value;
+ const adminMessage = document.getElementById("adminMessage");
 
-  try {
-    await adminRequest("/api/admin/users", {
-      method: "POST",
-      body: JSON.stringify({ username, password })
-    });
+ if (!username || password.length < 12) {
+   adminMessage.textContent =
+     "Enter a username and a password of at least 12 characters.";
+   return;
+ }
 
-    message.textContent = "User created successfully.";
-    document.getElementById("newUsername").value = "";
-    document.getElementById("newPassword").value = "";
-    await loadUsers();
-  } catch (error) {
-    message.textContent = error.message;
-  }
+ try {
+   await adminRequest("/api/admin/users", {
+     method: "POST",
+     body: JSON.stringify({ username, password })
+   });
+
+   adminMessage.textContent = "User created successfully.";
+   document.getElementById("newUsername").value = "";
+   document.getElementById("newPassword").value = "";
+   await loadUsers();
+
+ } catch (error) {
+   adminMessage.textContent = error.message;
+ }
 }
 
 async function loadUsers() {
-  const list = document.getElementById("userList");
-  list.textContent = "Loading users...";
+ const list = document.getElementById("userList");
+ list.textContent = "Loading users...";
 
-  try {
-    const data = await adminRequest("/api/admin/users");
-    list.replaceChildren();
+ try {
+   const data = await adminRequest("/api/admin/users");
+   list.replaceChildren();
 
-    data.users.forEach(user => {
-      const item = document.createElement("div");
-      item.className = "feature";
+   data.users.forEach(user => {
+     const item = document.createElement("div");
+     item.className = "feature";
 
-      const name = document.createElement("h3");
-      name.textContent = user.username;
+     const name = document.createElement("h3");
+     name.textContent = user.username;
 
-      const status = document.createElement("p");
-      status.textContent = "Status: " + user.status;
+     const status = document.createElement("p");
+     status.textContent = "Status: " + user.status;
 
-      item.append(name, status);
+     item.append(name, status);
 
-      function addButton(label, action) {
-        const button = document.createElement("button");
-        button.textContent = label;
-        button.onclick = action;
-        item.appendChild(button);
-      }
+     function addButton(label, action) {
+       const button = document.createElement("button");
+       button.type = "button";
+       button.textContent = label;
+       button.addEventListener("click", async () => {
+         try {
+           await action();
+         } catch (error) {
+           alert(error.message);
+         }
+       });
+       item.appendChild(button);
+     }
 
-      if (user.role !== "admin") {
-        addButton(
-          user.status === "active" ? "SUSPEND" : "ACTIVATE",
-          async () => {
-            await adminRequest(
-              "/api/admin/users/" + encodeURIComponent(user.id) + "/status",
-              {
-                method: "PATCH",
-                body: JSON.stringify({
-                  status: user.status === "active" ? "suspended" : "active"
-                })
-              }
-            );
-            await loadUsers();
-          }
-        );
+     if (user.role !== "admin") {
+       addButton(
+         user.status === "active" ? "SUSPEND" : "ACTIVATE",
+         async () => {
+           await adminRequest(
+             "/api/admin/users/" +
+             encodeURIComponent(user.id) + "/status",
+             {
+               method: "PATCH",
+               body: JSON.stringify({
+                 status: user.status === "active"
+                   ? "suspended"
+                   : "active"
+               })
+             }
+           );
+           await loadUsers();
+         }
+       );
 
-        addButton("RELEASE DEVICE", async () => {
-          await adminRequest(
-            "/api/admin/users/" + encodeURIComponent(user.id) + "/release-device",
-            { method: "POST" }
-          );
-          alert("Device released.");
-        });
+       addButton("RELEASE DEVICE", async () => {
+         await adminRequest(
+           "/api/admin/users/" +
+           encodeURIComponent(user.id) + "/release-device",
+           { method: "POST" }
+         );
+         alert("Device released.");
+       });
 
-        addButton("RESET PASSWORD", async () => {
-          const password = prompt("Enter a new password (12+ characters):");
-          if (!password) return;
+       addButton("RESET PASSWORD", async () => {
+         const password = prompt(
+           "Enter a new password (12+ characters):"
+         );
 
-          await adminRequest(
-            "/api/admin/users/" + encodeURIComponent(user.id) + "/reset-password",
-            {
-              method: "POST",
-              body: JSON.stringify({ password })
-            }
-          );
-          alert("Password reset successfully.");
-        });
+         if (!password) return;
 
-        addButton("DELETE USER", async () => {
-          if (!confirm("Permanently delete " + user.username + "?")) return;
+         if (password.length < 12) {
+           alert("Password must be at least 12 characters.");
+           return;
+         }
 
-          await adminRequest(
-            "/api/admin/users/" + encodeURIComponent(user.id),
-            { method: "DELETE" }
-          );
-          await loadUsers();
-        });
-      }
+         await adminRequest(
+           "/api/admin/users/" +
+           encodeURIComponent(user.id) + "/reset-password",
+           {
+             method: "POST",
+             body: JSON.stringify({ password })
+           }
+         );
 
-      list.appendChild(item);
-    });
+         alert("Password reset successfully.");
+       });
 
-  } catch (error) {
-    list.textContent = error.message;
-  }
+       addButton("DELETE USER", async () => {
+         if (!confirm("Permanently delete " + user.username + "?")) {
+           return;
+         }
+
+         await adminRequest(
+           "/api/admin/users/" + encodeURIComponent(user.id),
+           { method: "DELETE" }
+         );
+
+         await loadUsers();
+       });
+     }
+
+     list.appendChild(item);
+   });
+
+ } catch (error) {
+   list.textContent = error.message;
+ }
 }
 
+document.getElementById("createUserButton")
+.addEventListener("click", createUser);
+
+document.getElementById("refreshUsersButton")
+.addEventListener("click", loadUsers);
+
+checkSession();
 </script>
-<div id="adminPanel" style="display:none;margin-top:25px">
-  <h2>Super Admin Control</h2>
 
-  <div class="feature">
-    <h3>Create User</h3>
-    <input id="newUsername" placeholder="New username">
-    <input id="newPassword" type="password" placeholder="Temporary password (12+ characters)">
-    <button onclick="createUser()">CREATE USER</button>
-    <p id="adminMessage"></p>
-  </div>
-
-  <div class="feature">
-    <h3>Manage Users</h3>
-    <button onclick="loadUsers()">REFRESH USERS</button>
-    <div id="userList"></div>
-  </div>
-</div>
-</body> 
+</body>
 </html>

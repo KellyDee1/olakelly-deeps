@@ -81,10 +81,11 @@ async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
-
-  if (path === "/api/health" && method === "GET") {
-    return json({ status: "online", app: "OLAKELLY DEEPS" });
-  }
+if (path === "/api/check-setup-key" && method === "GET") {
+  return json({
+    configured: Boolean(env.ADMIN_SETUP_KEY)
+  });
+}
 
   if (path === "/api/setup" && method === "POST") {
     const body = await request.json();

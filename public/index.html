@@ -13,416 +13,563 @@ body{
  margin:0;
  min-height:100vh;
  font-family:Arial,sans-serif;
- background:linear-gradient(145deg,#090914,#17102b,#090914);
- color:white;
- display:flex;
- align-items:center;
- justify-content:center;
- padding:20px
+ color:#fff;
+ background:linear-gradient(135deg,#090914,#17102d,#101b35);
 }
-.panel{
- width:100%;
- max-width:650px;
- background:#171528;
- border:1px solid #393052;
- border-radius:22px;
- padding:30px;
- box-shadow:0 20px 60px #0008
-}
-h1{
- text-align:center;
- font-size:27px;
- letter-spacing:2px;
- color:#c8a5ff
-}
-.subtitle{text-align:center;color:#aaa;margin-bottom:28px}
-label{display:block;margin:17px 0 8px;color:#ddd}
-input{
- width:100%;
- padding:15px;
- border-radius:10px;
- border:1px solid #49405f;
- background:#0c0b18;
- color:white;
- font-size:16px;
- margin-bottom:8px
-}
+button,input,select{font:inherit}
 button{
- width:100%;
- padding:15px;
  border:0;
  border-radius:10px;
- background:linear-gradient(90deg,#843dff,#d04dce);
+ padding:12px 16px;
+ background:linear-gradient(120deg,#8b5cf6,#ec4899);
  color:white;
  font-weight:bold;
- font-size:15px;
- margin-top:12px;
- cursor:pointer
+ cursor:pointer;
 }
-button:disabled{opacity:.6}
-#message,#adminMessage{
+button:disabled{opacity:.5;cursor:not-allowed}
+input{
+ width:100%;
+ padding:13px;
+ border:1px solid #39334e;
+ border-radius:10px;
+ background:#11101e;
+ color:white;
+ margin:7px 0 14px;
+}
+label{font-size:13px;color:#c9c3db}
+header{
+ padding:20px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ border-bottom:1px solid #ffffff18;
+}
+.brand{
+ font-size:21px;
+ font-weight:900;
+ letter-spacing:1px;
+ background:linear-gradient(90deg,#c084fc,#f472b6);
+ color:transparent;
+ background-clip:text;
+}
+small{color:#aaa}
+main{max-width:1100px;margin:auto;padding:22px}
+.panel{
+ background:#171526;
+ border:1px solid #ffffff17;
+ border-radius:18px;
+ padding:20px;
+ margin:18px 0;
+ box-shadow:0 12px 35px #0003;
+}
+.login{
+ max-width:420px;
+ margin:65px auto;
  text-align:center;
- margin-top:16px;
- color:#ff9baa
 }
-#dashboard{display:none}
+h1{font-size:27px}
+h2{font-size:20px}
+p{color:#bcb7cc;line-height:1.5}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:15px;
+}
 .feature{
- padding:18px;
- margin-top:14px;
- border:1px solid #393052;
- border-radius:12px;
- background:#211b35
+ padding:20px;
+ border-radius:15px;
+ min-height:145px;
+ background:linear-gradient(140deg,#292044,#17253b);
+ border:1px solid #ffffff18;
 }
-.small{text-align:center;color:#999;font-size:12px;margin-top:25px}
-#adminPanel{display:none}
+.feature h3{margin:8px 0}
+.feature button{margin-top:8px}
+.hidden{display:none!important}
+.message{margin:12px 0;color:#fda4af;font-size:14px}
+.success{color:#86efac}
+.user-card{
+ background:#100f1d;
+ border:1px solid #ffffff19;
+ padding:16px;
+ border-radius:13px;
+ margin:12px 0;
+}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{font-size:12px;padding:10px}
+.danger{background:#b91c1c}
+.secondary{background:#37304b}
+.permission-list{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+ gap:10px;
+ margin:15px 0;
+}
+.permission{
+ display:flex;
+ gap:9px;
+ align-items:center;
+ padding:10px;
+ border-radius:9px;
+ background:#211d32;
+}
+.permission input{width:auto;margin:0}
+hr{border:0;border-top:1px solid #ffffff18;margin:20px 0}
+footer{text-align:center;padding:25px;color:#777;font-size:12px}
 </style>
 </head>
 
 <body>
+<header>
+ <div>
+  <div class="brand">OLAKELLY DEEPS</div>
+  <small>Private AI & Virtual Communication Platform</small>
+ </div>
+ <button id="logoutBtn" class="secondary hidden" onclick="logout()">Log out</button>
+</header>
 
-<div class="panel" id="login">
-<h1>OLAKELLY DEEPS</h1>
-<p class="subtitle">Your private AI creative world</p>
+<main>
 
-<form id="loginForm">
-<label>Username</label>
-<input id="username" autocomplete="username" required>
+<section id="loginScreen" class="panel login">
+ <div style="font-size:45px">✦</div>
+ <h1>Welcome Back</h1>
+ <p>Sign in to your private OLAKELLY DEEPS account.</p>
 
-<label>Password</label>
-<input id="password" type="password"
-autocomplete="current-password" required>
+ <form id="loginForm">
+  <label for="username">Username</label>
+  <input id="username" autocomplete="username" required placeholder="Enter your username">
 
-<button id="loginButton" type="submit">SECURE LOGIN</button>
-</form>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
 
-<p id="message"></p>
-<p class="small">PRIVATE ACCESS ONLY</p>
-</div>
+  <button type="submit" style="width:100%">Sign In</button>
+ </form>
+ <div id="loginMessage" class="message"></div>
+ <p><small>Private access only. Contact your administrator for an account.</small></p>
+</section>
 
-<div class="panel" id="dashboard">
-<h1>OLAKELLY DEEPS</h1>
-<p class="subtitle">Welcome, <span id="welcome"></span></p>
+<section id="dashboard" class="hidden">
+ <div class="panel">
+  <h1>Welcome to your workspace ✨</h1>
+  <p id="welcomeText">Your private creative space.</p>
+ </div>
 
-<div class="feature">
-<h3>AI Studio</h3>
-<p>Your creative workspace will appear here.</p>
-</div>
+ <h2>Your Studios</h2>
+ <div id="featureGrid" class="grid"></div>
 
-<div class="feature">
-<h3>Animation Studio</h3>
-<p>Animate your AI characters and create videos.</p>
-</div>
+ <section id="adminPanel" class="hidden">
+  <hr>
+  <div class="panel">
+   <h2>⚙️ Super Admin Dashboard</h2>
+   <p>Create accounts and manage access to OLAKELLY DEEPS.</p>
 
-<div class="feature">
-<h3>Live Avatar</h3>
-<p>Your virtual communication workspace.</p>
-</div>
+   <h3>Create New Account</h3>
+   <form id="createUserForm">
+    <label for="newUsername">New username</label>
+    <input id="newUsername" required placeholder="Enter username">
 
-<div class="feature">
-<h3>My Projects</h3>
-<p>Your saved creative projects.</p>
-</div>
+    <label for="newPassword">Temporary password</label>
+    <input id="newPassword" type="password" required minlength="8" placeholder="At least 8 characters">
 
-<div id="adminPanel">
-<h2>Super Admin Control</h2>
+    <button type="submit">Create Account</button>
+   </form>
+   <div id="createMessage" class="message"></div>
+  </div>
 
-<div class="feature">
-<h3>Create User</h3>
-<input id="newUsername" placeholder="New username">
-<input id="newPassword" type="password"
-placeholder="Temporary password (12+ characters)">
-<button id="createUserButton" type="button">CREATE USER</button>
-<p id="adminMessage"></p>
-</div>
+  <div class="panel">
+   <h2>👥 Account Management</h2>
+   <div id="usersList">Loading accounts...</div>
+  </div>
+ </section>
+</section>
 
-<div class="feature">
-<h3>Manage Users</h3>
-<button id="refreshUsersButton" type="button">REFRESH USERS</button>
-<div id="userList"></div>
-</div>
-</div>
+<section id="studioScreen" class="hidden">
+ <div class="panel">
+  <button class="secondary" onclick="backToDashboard()">← Back to Dashboard</button>
+  <h1 id="studioTitle">Studio</h1>
+  <p id="studioDescription"></p>
+  <div class="feature">
+   <h3>Workspace</h3>
+   <p>This studio section is ready for its AI tools and processing integration.</p>
+   <p>Actual image generation, video generation and live avatar processing will require connecting the appropriate AI services.</p>
+  </div>
+ </div>
+</section>
 
-<button id="logoutButton">LOG OUT</button>
-</div>
+</main>
+
+<footer>OLAKELLY DEEPS · Private Creative Platform</footer>
 
 <script>
-const loginPanel = document.getElementById("login");
-const dashboard = document.getElementById("dashboard");
-const message = document.getElementById("message");
-const loginButton = document.getElementById("loginButton");
-const adminPanel = document.getElementById("adminPanel");
+"use strict";
 
-function showLogin(text = "") {
- dashboard.style.display = "none";
- loginPanel.style.display = "block";
- adminPanel.style.display = "none";
- message.textContent = text;
-}
+const FEATURES = [
+ {id:"ai_image_studio",name:"AI Image Studio",icon:"🎨",description:"Create and manage AI images."},
+ {id:"ai_video_studio",name:"AI Video Studio",icon:"🎬",description:"Create short AI videos and visual content."},
+ {id:"animation_studio",name:"Animation Studio",icon:"✨",description:"Bring characters and images to life."},
+ {id:"live_avatar",name:"Live Avatar",icon:"📹",description:"Explore live avatar and virtual communication tools."},
+ {id:"my_projects",name:"My Projects",icon:"📁",description:"Access your saved creative projects."}
+];
 
-function showDashboard(user) {
- loginPanel.style.display = "none";
- dashboard.style.display = "block";
- document.getElementById("welcome").textContent = user.username;
+let currentUser = null;
+let currentPermissions = [];
 
- if (user.role === "admin") {
-   adminPanel.style.display = "block";
-   loadUsers();
- } else {
-   adminPanel.style.display = "none";
- }
-}
+const $ = id => document.getElementById(id);
 
-function getDeviceId() {
- let id = localStorage.getItem("olakelly_device_id");
-
- if (!id) {
-   id = crypto.randomUUID();
-   localStorage.setItem("olakelly_device_id", id);
- }
-
- return id;
-}
-
-async function checkSession() {
- try {
-   const response = await fetch("/api/me", {
-     credentials: "include"
-   });
-
-   if (!response.ok) {
-     showLogin();
-     return;
-   }
-
-   const data = await response.json();
-
-   if (!data.user || data.user.status !== "active") {
-     showLogin();
-     return;
-   }
-
-   showDashboard(data.user);
-
- } catch (error) {
-   showLogin("Unable to connect. Please try again.");
- }
-}
-
-document.getElementById("loginForm")
-.addEventListener("submit", async function(event) {
- event.preventDefault();
-
- loginButton.disabled = true;
- loginButton.textContent = "VERIFYING...";
- message.textContent = "";
-
- try {
-   const response = await fetch("/api/login", {
-     method: "POST",
-     credentials: "include",
-     headers: {
-       "Content-Type": "application/json"
-     },
-     body: JSON.stringify({
-       username: document.getElementById("username").value.trim(),
-       password: document.getElementById("password").value,
-       deviceId: getDeviceId()
-     })
-   });
-
-   const data = await response.json();
-
-   if (!response.ok || !data.success) {
-     showLogin(data.error || "Login failed.");
-     return;
-   }
-
-   document.getElementById("password").value = "";
-   showDashboard(data.user);
-
- } catch (error) {
-   showLogin("Connection error. Please try again.");
- } finally {
-   loginButton.disabled = false;
-   loginButton.textContent = "SECURE LOGIN";
- }
-});
-
-document.getElementById("logoutButton")
-.addEventListener("click", async function() {
- try {
-   await fetch("/api/logout", {
-     method: "POST",
-     credentials: "include"
-   });
- } finally {
-   showLogin("You have been logged out.");
- }
-});
-
-async function adminRequest(url, options = {}) {
- const response = await fetch(url, {
-   ...options,
-   credentials: "include",
-   headers: {
-     "Content-Type": "application/json",
-     ...(options.headers || {})
-   }
+async function api(path, options={}) {
+ const response = await fetch(path,{
+  credentials:"include",
+  ...options,
+  headers:{
+   ...(options.body ? {"Content-Type":"application/json"} : {}),
+   ...(options.headers || {})
+  }
  });
 
- const data = await response.json();
+ let data = {};
+ try { data = await response.json(); } catch(e) {}
 
- if (!response.ok) {
-   throw new Error(data.error || "Request failed.");
+ if(!response.ok){
+  throw new Error(data.error || "Request failed. Please try again.");
  }
-
  return data;
 }
 
-async function createUser() {
- const username = document.getElementById("newUsername").value.trim();
- const password = document.getElementById("newPassword").value;
- const adminMessage = document.getElementById("adminMessage");
+function showMessage(id,message,success=false){
+ const element = $(id);
+ element.textContent = message;
+ element.className = success ? "message success" : "message";
+}
 
- if (!username || password.length < 12) {
-   adminMessage.textContent =
-     "Enter a username and a password of at least 12 characters.";
+function showLogin(){
+ $("loginScreen").classList.remove("hidden");
+ $("dashboard").classList.add("hidden");
+ $("studioScreen").classList.add("hidden");
+ $("logoutBtn").classList.add("hidden");
+}
+
+function showDashboard(user,permissions=[]){
+ currentUser = user;
+ currentPermissions = permissions || [];
+
+ $("loginScreen").classList.add("hidden");
+ $("studioScreen").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("logoutBtn").classList.remove("hidden");
+
+ $("welcomeText").textContent =
+  "Signed in as " + user.username + " · " +
+  (user.role === "admin" ? "Super Admin" : "Member");
+
+ renderFeatures();
+
+ if(user.role === "admin"){
+  $("adminPanel").classList.remove("hidden");
+  loadUsers();
+ }else{
+  $("adminPanel").classList.add("hidden");
+ }
+}
+
+function hasPermission(feature){
+ if(!currentUser) return false;
+ if(currentUser.role === "admin") return true;
+ return currentPermissions.some(p =>
+  p.feature === feature && Number(p.enabled) === 1
+ );
+}
+
+function renderFeatures(){
+ const grid = $("featureGrid");
+ grid.innerHTML = "";
+
+ FEATURES.forEach(feature=>{
+  if(!hasPermission(feature.id)) return;
+
+  const card = document.createElement("div");
+  card.className = "feature";
+
+  const title = document.createElement("h3");
+  title.textContent = feature.icon + " " + feature.name;
+
+  const description = document.createElement("p");
+  description.textContent = feature.description;
+
+  const open = document.createElement("button");
+  open.textContent = "Open Studio";
+  open.addEventListener("click",()=>openStudio(feature));
+
+  card.append(title,description,open);
+  grid.appendChild(card);
+ });
+
+ if(!grid.children.length){
+  const empty = document.createElement("div");
+  empty.className = "panel";
+  empty.textContent = "No studios have been assigned to this account yet. Contact your administrator.";
+  grid.appendChild(empty);
+ }
+}
+
+function openStudio(feature){
+ $("dashboard").classList.add("hidden");
+ $("studioScreen").classList.remove("hidden");
+ $("studioTitle").textContent = feature.icon + " " + feature.name;
+ $("studioDescription").textContent = feature.description;
+}
+
+function backToDashboard(){
+ $("studioScreen").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+}
+
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ showMessage("loginMessage","Signing in...");
+
+ try{
+  const result = await api("/api/login",{
+   method:"POST",
+   body:JSON.stringify({
+    username:$("username").value.trim(),
+    password:$("password").value
+   })
+  });
+
+  const me = await api("/api/me");
+  showDashboard(me.user,me.permissions || []);
+  $("password").value = "";
+ }catch(error){
+  showMessage("loginMessage",error.message);
+ }
+});
+
+async function logout(){
+ try{
+  await api("/api/logout",{method:"POST"});
+ }catch(error){}
+ currentUser = null;
+ currentPermissions = [];
+ showLogin();
+}
+
+async function loadUsers(){
+ const list = $("usersList");
+ list.textContent = "Loading accounts...";
+
+ try{
+  const result = await api("/api/admin/users");
+  const users = result.users || [];
+
+  list.innerHTML = "";
+
+  if(!users.length){
+   list.textContent = "No member accounts have been created.";
    return;
- }
+  }
 
- try {
-   await adminRequest("/api/admin/users", {
-     method: "POST",
-     body: JSON.stringify({ username, password })
+  users.forEach(user=>{
+   const card = document.createElement("div");
+   card.className = "user-card";
+
+   const heading = document.createElement("h3");
+   heading.textContent = user.username;
+
+   const info = document.createElement("p");
+   info.textContent = "Role: " + user.role + " · Status: " + user.status;
+
+   const permissionsTitle = document.createElement("strong");
+   permissionsTitle.textContent = "Studio permissions";
+
+   const permissions = document.createElement("div");
+   permissions.className = "permission-list";
+
+   const checkboxes = {};
+
+   FEATURES.forEach(feature=>{
+    const label = document.createElement("label");
+    label.className = "permission";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = false;
+    checkbox.dataset.feature = feature.id;
+
+    const text = document.createElement("span");
+    text.textContent = feature.name;
+
+    label.append(checkbox,text);
+    permissions.appendChild(label);
+    checkboxes[feature.id] = checkbox;
    });
 
-   adminMessage.textContent = "User created successfully.";
-   document.getElementById("newUsername").value = "";
-   document.getElementById("newPassword").value = "";
-   await loadUsers();
+   const actions = document.createElement("div");
+   actions.className = "actions";
 
- } catch (error) {
-   adminMessage.textContent = error.message;
+   const save = document.createElement("button");
+   save.textContent = "Save Permissions";
+   save.addEventListener("click",async()=>{
+    save.disabled = true;
+    try{
+     const values = FEATURES.map(feature=>({
+      feature:feature.id,
+      enabled:checkboxes[feature.id].checked
+     }));
+
+     await api("/api/admin/users/" + encodeURIComponent(user.id) + "/permissions",{
+      method:"POST",
+      body:JSON.stringify({permissions:values})
+     });
+     showMessage(message.id,"Permissions saved successfully.",true);
+    }catch(error){
+     showMessage(message.id,error.message);
+    }finally{
+     save.disabled = false;
+    }
+   });
+
+   const message = document.createElement("div");
+   message.className = "message";
+
+   const loadPermissions = document.createElement("button");
+   loadPermissions.className = "secondary";
+   loadPermissions.textContent = "Load Permissions";
+   loadPermissions.addEventListener("click",async()=>{
+    try{
+     const result = await api("/api/admin/users/" + encodeURIComponent(user.id) + "/permissions");
+     const saved = result.permissions || [];
+
+     FEATURES.forEach(feature=>{
+      const found = saved.find(p=>p.feature === feature.id);
+      checkboxes[feature.id].checked = found ? Number(found.enabled) === 1 : false;
+     });
+
+     showMessage(message.id,"Permissions loaded.",true);
+    }catch(error){
+     showMessage(message.id,error.message);
+    }
+   });
+
+   const status = document.createElement("button");
+   status.className = "secondary";
+   status.textContent = user.status === "active" ? "Suspend Account" : "Activate Account";
+   status.addEventListener("click",()=>changeStatus(user));
+
+   const release = document.createElement("button");
+   release.className = "secondary";
+   release.textContent = "Release Device";
+   release.addEventListener("click",()=>releaseDevice(user));
+
+   const reset = document.createElement("button");
+   reset.className = "secondary";
+   reset.textContent = "Reset Password";
+   reset.addEventListener("click",()=>resetPassword(user));
+
+   const remove = document.createElement("button");
+   remove.className = "danger";
+   remove.textContent = "Delete Account";
+   remove.addEventListener("click",()=>deleteUser(user));
+
+   actions.append(save,loadPermissions,status,release,reset,remove);
+   card.append(heading,info,permissionsTitle,permissions,actions,message);
+   list.appendChild(card);
+  });
+
+ }catch(error){
+  list.textContent = error.message;
  }
 }
 
-async function loadUsers() {
- const list = document.getElementById("userList");
- list.textContent = "Loading users...";
+$("createUserForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ showMessage("createMessage","Creating account...");
 
- try {
-   const data = await adminRequest("/api/admin/users");
-   list.replaceChildren();
+ try{
+  const result = await api("/api/admin/users",{
+   method:"POST",
+   body:JSON.stringify({
+    username:$("newUsername").value.trim(),
+    password:$("newPassword").value
+   })
+  });
 
-   data.users.forEach(user => {
-     const item = document.createElement("div");
-     item.className = "feature";
+  showMessage("createMessage",result.message || "Account created successfully.",true);
+  $("createUserForm").reset();
+  await loadUsers();
+ }catch(error){
+  showMessage("createMessage",error.message);
+ }
+});
 
-     const name = document.createElement("h3");
-     name.textContent = user.username;
+async function changeStatus(user){
+ const action = user.status === "active" ? "suspend" : "activate";
+ if(!confirm(action + " " + user.username + "?")) return;
 
-     const status = document.createElement("p");
-     status.textContent = "Status: " + user.status;
-
-     item.append(name, status);
-
-     function addButton(label, action) {
-       const button = document.createElement("button");
-       button.type = "button";
-       button.textContent = label;
-       button.addEventListener("click", async () => {
-         try {
-           await action();
-         } catch (error) {
-           alert(error.message);
-         }
-       });
-       item.appendChild(button);
-     }
-
-     if (user.role !== "admin") {
-       addButton(
-         user.status === "active" ? "SUSPEND" : "ACTIVATE",
-         async () => {
-           await adminRequest(
-             "/api/admin/users/" +
-             encodeURIComponent(user.id) + "/status",
-             {
-               method: "PATCH",
-               body: JSON.stringify({
-                 status: user.status === "active"
-                   ? "suspended"
-                   : "active"
-               })
-             }
-           );
-           await loadUsers();
-         }
-       );
-
-       addButton("RELEASE DEVICE", async () => {
-         await adminRequest(
-           "/api/admin/users/" +
-           encodeURIComponent(user.id) + "/release-device",
-           { method: "POST" }
-         );
-         alert("Device released.");
-       });
-
-       addButton("RESET PASSWORD", async () => {
-         const password = prompt(
-           "Enter a new password (12+ characters):"
-         );
-
-         if (!password) return;
-
-         if (password.length < 12) {
-           alert("Password must be at least 12 characters.");
-           return;
-         }
-
-         await adminRequest(
-           "/api/admin/users/" +
-           encodeURIComponent(user.id) + "/reset-password",
-           {
-             method: "POST",
-             body: JSON.stringify({ password })
-           }
-         );
-
-         alert("Password reset successfully.");
-       });
-
-       addButton("DELETE USER", async () => {
-         if (!confirm("Permanently delete " + user.username + "?")) {
-           return;
-         }
-
-         await adminRequest(
-           "/api/admin/users/" + encodeURIComponent(user.id),
-           { method: "DELETE" }
-         );
-
-         await loadUsers();
-       });
-     }
-
-     list.appendChild(item);
-   });
-
- } catch (error) {
-   list.textContent = error.message;
+ try{
+  await api("/api/admin/users/" + encodeURIComponent(user.id) + "/" + action,{
+   method:"POST"
+  });
+  await loadUsers();
+ }catch(error){
+  alert(error.message);
  }
 }
 
-document.getElementById("createUserButton")
-.addEventListener("click", createUser);
+async function releaseDevice(user){
+ if(!confirm("Release the device linked to " + user.username + "?")) return;
 
-document.getElementById("refreshUsersButton")
-.addEventListener("click", loadUsers);
+ try{
+  await api("/api/admin/users/" + encodeURIComponent(user.id) + "/release-device",{
+   method:"POST"
+  });
+  alert("Device released.");
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function resetPassword(user){
+ const password = prompt("Enter the new password for " + user.username + " (at least 8 characters):");
+ if(password === null) return;
+ if(password.length < 8){
+  alert("Password must be at least 8 characters.");
+  return;
+ }
+
+ try{
+  await api("/api/admin/users/" + encodeURIComponent(user.id) + "/reset-password",{
+   method:"POST",
+   body:JSON.stringify({password})
+  });
+  alert("Password reset successfully.");
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function deleteUser(user){
+ if(!confirm("Permanently delete " + user.username + " and their saved data?")) return;
+
+ try{
+  await api("/api/admin/users/" + encodeURIComponent(user.id),{
+   method:"DELETE"
+  });
+  await loadUsers();
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function checkSession(){
+ try{
+  const me = await api("/api/me");
+  showDashboard(me.user,me.permissions || []);
+ }catch(error){
+  showLogin();
+ }
+}
 
 checkSession();
 </script>
-
 </body>
 </html>

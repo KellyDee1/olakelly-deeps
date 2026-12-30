@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090914">
 <title>OLAKELLY DEEPS</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090914;color:#f4f2ff;font-family:Arial,sans-serif}
@@ -50,8 +50,72 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 .file-label{display:block;padding:15px;border:1px dashed #7661ad;border-radius:12px;text-align:center;margin:12px 0;cursor:pointer}
 .checkline{display:flex;align-items:flex-start;gap:10px;margin:14px 0}
 .checkline input{width:auto;margin:2px 0}
+
+.camera-wrap{
+ position:relative;
+ width:100%;
+ overflow:hidden;
+ border-radius:14px;
+ background:#05050a;
+ min-height:220px;
+}
+#cameraVideo{
+ width:100%;
+ display:block;
+ max-height:480px;
+ object-fit:cover;
+ transform:scaleX(-1);
+}
+#faceCanvas{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ pointer-events:none;
+ transform:scaleX(-1);
+}
+.camera-status{
+ padding:12px;
+ background:#201d34;
+ border-radius:10px;
+ margin:12px 0;
+}
+.tracking-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+ margin-top:14px;
+}
+.tracking-card{
+ background:#19172a;
+ border:1px solid #34304e;
+ border-radius:12px;
+ padding:13px;
+}
+.tracking-card strong{
+ display:block;
+ color:#c9b5ff;
+ margin-bottom:7px;
+}
+.tracking-value{
+ font-size:18px;
+ font-weight:bold;
+}
+.camera-buttons{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+}
+.camera-buttons button{flex:1;min-width:120px}
+@media(max-width:500px){
+ main{padding:12px}
+ .panel{padding:15px}
+ header{padding:14px}
+ .tracking-grid{grid-template-columns:1fr 1fr}
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -75,10 +139,12 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 </section>
 
 <main id="appScreen" class="hidden">
+
 <section id="dashboard">
 <h2>Welcome to your workspace ✨</h2>
 <p class="muted" id="welcomeText"></p>
 <div class="grid" id="featureGrid"></div>
+
 <div id="adminEntry" class="hidden panel">
 <h3>Administration</h3>
 <p class="muted">Manage accounts and feature permissions.</p>
@@ -87,6 +153,7 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 </section>
 
 <section id="studioScreen" class="hidden">
+
 <div class="row">
 <button onclick="showDashboard()" style="flex:0 0 auto">← Back</button>
 <h2 id="studioTitle">Studio</h2>
@@ -96,11 +163,15 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 <div class="panel">
 <h3>🎨 AI Image Studio</h3>
 <p class="muted">Describe the image you want to create.</p>
+
 <label>Image prompt</label>
 <textarea id="imagePrompt" maxlength="2000" placeholder="Describe your image in detail..." required></textarea>
+
 <div class="notice" id="usageText">Daily images remaining: 10/10</div>
+
 <button id="generateBtn" onclick="generateImage()" style="width:100%">Generate Image</button>
 <p id="imageMessage" class="muted"></p>
+
 <div id="imageResult" class="hidden">
 <img id="generatedImage" class="preview" alt="Generated image">
 <div class="actions">
@@ -109,6 +180,7 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 </div>
 </div>
 </div>
+
 <div class="panel">
 <h3>Recent images</h3>
 <div id="imageGallery" class="gallery"></div>
@@ -117,11 +189,13 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 </div>
 
 <div id="identityStudio" class="hidden">
+
 <div class="panel">
 <h3>👤 Reference Identity Studio</h3>
 <p class="muted">Choose a sample character or upload an authorized reference photograph.</p>
+
 <div class="notice">
-Your selected character will become the reference identity for future live-avatar development. Live animation and voice conversion are not connected yet.
+Your selected character can be used as a reference for future live-avatar development. Camera tracking is available below. Face replacement and voice conversion are not connected yet.
 </div>
 
 <h3>1. Choose a ready-made avatar</h3>
@@ -131,11 +205,14 @@ Your selected character will become the reference identity for future live-avata
 
 <h3>2. Or upload a custom reference photo</h3>
 <p class="muted">Choose a clear photograph of yourself, a fictional character, or someone who has given permission.</p>
+
 <label class="file-label" for="avatarUpload">
-<icon-placeholder>📷</icon-placeholder>
+📷
 <br>Tap here to select a photograph
 </label>
+
 <input id="avatarUpload" type="file" accept="image/jpeg,image/png,image/webp">
+
 <p id="uploadMessage" class="muted"></p>
 
 <div id="customPreviewArea" class="hidden">
@@ -149,6 +226,7 @@ Your selected character will become the reference identity for future live-avata
 
 <div class="panel">
 <h3>3. Character settings</h3>
+
 <label for="characterName">Character name</label>
 <input id="characterName" maxlength="40" placeholder="e.g. My Virtual Character">
 
@@ -184,11 +262,63 @@ Your selected character will become the reference identity for future live-avata
 </div>
 
 <div class="panel">
-<h3>My saved character</h3>
+<h3>4. Live Avatar Engine</h3>
+<p class="muted">
+Test your camera and track facial movement. Camera frames are processed in your browser and are not uploaded by this tracking feature.
+</p>
+
+<div class="notice">
+For this prototype, the engine detects facial landmarks, head movement, mouth movement and eye blinks. It does not yet replace your camera image with the selected character.
+</div>
+
+<div class="camera-wrap">
+<video id="cameraVideo" autoplay muted playsinline></video>
+<canvas id="faceCanvas"></canvas>
+</div>
+
+<div class="camera-status" id="cameraStatus">
+Camera is currently stopped.
+</div>
+
+<div class="camera-buttons">
+<button id="startCameraBtn" onclick="startCamera()">Start Camera</button>
+<button id="stopCameraBtn" onclick="stopCamera()" disabled>Stop Camera</button>
+</div>
+
+<div class="tracking-grid">
+<div class="tracking-card">
+<strong>Face detection</strong>
+<div class="tracking-value" id="faceStatus">Waiting</div>
+</div>
+
+<div class="tracking-card">
+<strong>Head direction</strong>
+<div class="tracking-value" id="headStatus">--</div>
+</div>
+
+<div class="tracking-card">
+<strong>Mouth movement</strong>
+<div class="tracking-value" id="mouthStatus">--</div>
+</div>
+
+<div class="tracking-card">
+<strong>Eye movement</strong>
+<div class="tracking-value" id="eyeStatus">--</div>
+</div>
+</div>
+
+<p class="muted" id="trackingMessage">
+Start your camera to begin facial tracking.
+</p>
+</div>
+
+<div class="panel">
+<h3>5. My saved character</h3>
 <div id="savedIdentity">
 <p class="muted">You have not saved a character yet.</p>
 </div>
 </div>
+
 </div>
 
 <div id="placeholderStudio" class="panel hidden">
@@ -196,9 +326,11 @@ Your selected character will become the reference identity for future live-avata
 <p class="muted">This studio is ready for its tools and processing integration.</p>
 <p class="muted">This feature will be added in a later development stage.</p>
 </div>
+
 </section>
 
 <section id="adminScreen" class="hidden">
+
 <div class="row">
 <button onclick="showDashboard()" style="flex:0 0 auto">← Back</button>
 <h2>Admin Dashboard</h2>
@@ -209,8 +341,10 @@ Your selected character will become the reference identity for future live-avata
 <form id="createUserForm">
 <label>Username</label>
 <input id="newUsername" required minlength="2" autocomplete="off">
+
 <label>Temporary password (minimum 12 characters)</label>
 <input id="newPassword" type="password" required minlength="12" autocomplete="new-password">
+
 <button type="submit">Create account</button>
 </form>
 <p id="createMessage"></p>
@@ -221,6 +355,7 @@ Your selected character will become the reference identity for future live-avata
 <button onclick="loadUsers()">Refresh accounts</button>
 <div id="usersList"></div>
 </div>
+
 </section>
 </main>
 
@@ -247,6 +382,13 @@ let selectedAvatar = null;
 let pendingCustomImage = "";
 let savedIdentity = null;
 
+let cameraStream = null;
+let faceLandmarker = null;
+let cameraAnimationFrame = null;
+let lastVideoTime = -1;
+let cameraRunning = false;
+let faceLandmarkerLoading = false;
+
 function getDeviceId(){
   let id = localStorage.getItem("olakelly_device_id");
   if(!id){
@@ -259,6 +401,7 @@ function getDeviceId(){
 
 async function api(path,options={}){
   const headers = {...(options.headers || {})};
+
   if(options.body && !headers["Content-Type"])
     headers["Content-Type"] = "application/json";
 
@@ -270,12 +413,17 @@ async function api(path,options={}){
 
   const text = await response.text();
   let data = {};
-  try{data = text ? JSON.parse(text) : {}}
-  catch{data = {message:text}}
+
+  try{
+    data = text ? JSON.parse(text) : {};
+  }catch{
+    data = {message:text};
+  }
 
   if(!response.ok){
     throw new Error(data.error || data.message || "Request failed ("+response.status+")");
   }
+
   return data;
 }
 
@@ -287,20 +435,24 @@ function message(id,text,type=""){
 }
 
 function hideAll(){
-  ["loginScreen","appScreen","dashboard","studioScreen","imageStudio",
-   "identityStudio","placeholderStudio","adminScreen"].forEach(id=>{
+  [
+    "loginScreen","appScreen","dashboard","studioScreen",
+    "imageStudio","identityStudio","placeholderStudio","adminScreen"
+  ].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.classList.add("hidden");
   });
 }
 
 function showLogin(){
+  stopCamera();
   hideAll();
   document.getElementById("loginScreen").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.add("hidden");
 }
 
 function showDashboard(){
+  stopCamera();
   document.getElementById("studioScreen").classList.add("hidden");
   document.getElementById("adminScreen").classList.add("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
@@ -309,13 +461,16 @@ function showDashboard(){
 function featureAllowed(feature){
   if(!currentUser)return false;
   if(currentUser.role==="admin")return true;
+
   const permissions=currentUser.permissions || [];
+
   if(Array.isArray(permissions)){
     return permissions.some(p=>
       typeof p==="string" ? p===feature :
       p.feature===feature && (p.enabled===1 || p.enabled===true)
     );
   }
+
   return permissions[feature]===true || permissions[feature]===1;
 }
 
@@ -328,6 +483,7 @@ function renderDashboard(){
 
   FEATURES.forEach(([key,name])=>{
     if(!featureAllowed(key))return;
+
     const button=document.createElement("button");
     button.className="tile";
     button.innerHTML="<strong>"+name+"</strong><span class='muted'>Open workspace</span>";
@@ -349,6 +505,7 @@ async function login(username,password){
       deviceId:getDeviceId()
     })
   });
+
   currentUser=data.user || data;
   await refreshMe();
 }
@@ -356,37 +513,52 @@ async function login(username,password){
 async function refreshMe(){
   const data=await api("/api/me");
   currentUser=data.user || data;
+
   hideAll();
+
   document.getElementById("appScreen").classList.remove("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
+
   renderDashboard();
 }
 
 document.getElementById("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();
+
   const button=e.submitter;
   button.disabled=true;
+
   message("loginMessage","Signing in...");
+
   try{
     await login(
       document.getElementById("loginUsername").value.trim(),
       document.getElementById("loginPassword").value
     );
+
     document.getElementById("loginPassword").value="";
     message("loginMessage","");
   }catch(err){
     message("loginMessage",err.message,"error");
-  }finally{button.disabled=false}
+  }finally{
+    button.disabled=false;
+  }
 });
 
 async function logout(){
-  try{await api("/api/logout",{method:"POST"})}catch(e){}
+  stopCamera();
+
+  try{
+    await api("/api/logout",{method:"POST"});
+  }catch(e){}
+
   currentUser=null;
   currentImage="";
   galleryImages=[];
   selectedAvatar=null;
   pendingCustomImage="";
+
   showLogin();
 }
 
@@ -395,6 +567,9 @@ function openStudio(feature,name){
     alert("You do not have permission to use this feature.");
     return;
   }
+
+  stopCamera();
+
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("adminScreen").classList.add("hidden");
   document.getElementById("studioScreen").classList.remove("hidden");
@@ -402,6 +577,7 @@ function openStudio(feature,name){
 
   const isImage=feature==="ai_image_studio";
   const isIdentity=feature==="live_avatar";
+
   document.getElementById("imageStudio").classList.toggle("hidden",!isImage);
   document.getElementById("identityStudio").classList.toggle("hidden",!isIdentity);
   document.getElementById("placeholderStudio").classList.toggle("hidden",isImage || isIdentity);
@@ -412,20 +588,25 @@ function openStudio(feature,name){
 
 function updateUsage(usage){
   if(!usage)return;
+
   const limit=Number(usage.dailyLimit ?? 10);
   const used=Number(usage.used ?? 0);
   const remaining=Number(usage.remaining ?? Math.max(0,limit-used));
+
   document.getElementById("usageText").textContent =
     "Daily images remaining: "+remaining+"/"+limit+" ("+used+" used)";
 }
 
 function extractImageUrl(data){
   if(typeof data.imageUrl==="string")return data.imageUrl;
+
   if(typeof data.image==="string"){
     return data.image.startsWith("data:") || data.image.startsWith("http")
       ? data.image : "data:image/jpeg;base64,"+data.image;
   }
+
   if(typeof data.url==="string")return data.url;
+
   return "";
 }
 
@@ -433,6 +614,7 @@ function showGeneratedImage(url){
   currentImage=url;
   document.getElementById("generatedImage").src=url;
   document.getElementById("imageResult").classList.remove("hidden");
+
   galleryImages.unshift(url);
   renderGallery();
 }
@@ -440,9 +622,11 @@ function showGeneratedImage(url){
 function renderGallery(){
   const gallery=document.getElementById("imageGallery");
   gallery.innerHTML="";
+
   document.getElementById("galleryEmpty").classList.toggle(
     "hidden",galleryImages.length>0
   );
+
   galleryImages.forEach(url=>{
     const img=document.createElement("img");
     img.src=url;
@@ -460,6 +644,7 @@ function showGalleryImage(url){
 
 async function generateImage(){
   const prompt=document.getElementById("imagePrompt").value.trim();
+
   if(!prompt){
     message("imageMessage","Please enter an image description.","error");
     return;
@@ -468,6 +653,7 @@ async function generateImage(){
   const button=document.getElementById("generateBtn");
   button.disabled=true;
   button.textContent="Generating...";
+
   document.getElementById("imageResult").classList.add("hidden");
   message("imageMessage","Creating your image. Please wait...");
 
@@ -478,11 +664,16 @@ async function generateImage(){
     });
 
     updateUsage(data.usage);
+
     const imageUrl=extractImageUrl(data);
-    if(!imageUrl)throw new Error("The image service returned no image. Please try again.");
+
+    if(!imageUrl){
+      throw new Error("The image service returned no image. Please try again.");
+    }
 
     showGeneratedImage(imageUrl);
     message("imageMessage","Your image is ready!","success");
+
   }catch(err){
     message("imageMessage",err.message,"error");
   }finally{
@@ -493,9 +684,11 @@ async function generateImage(){
 
 function downloadImage(){
   if(!currentImage)return;
+
   const a=document.createElement("a");
   a.href=currentImage;
   a.download="olakelly-deeps-image.jpg";
+
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -537,6 +730,7 @@ function renderAvatarChoices(){
 
     card.append(art,name,description);
     card.onclick=()=>choosePresetAvatar(avatar);
+
     container.append(card);
   });
 
@@ -560,12 +754,16 @@ function choosePresetAvatar(avatar){
     gender:avatar.gender,
     emoji:avatar.emoji
   };
+
   pendingCustomImage="";
+
   document.getElementById("customPreviewArea").classList.add("hidden");
   document.getElementById("avatarUpload").value="";
   document.getElementById("characterName").value=avatar.name;
   document.getElementById("voiceGender").value=avatar.gender;
+
   updateAvatarSelection();
+
   message("identityMessage","Selected "+avatar.name+". Save your profile when ready.","success");
 }
 
@@ -577,22 +775,31 @@ function compressUploadedImage(file){
     }
 
     const reader=new FileReader();
+
     reader.onerror=()=>reject(new Error("Could not read this image."));
+
     reader.onload=()=>{
       const img=new Image();
+
       img.onerror=()=>reject(new Error("This image could not be opened."));
+
       img.onload=()=>{
         const max=850;
         const scale=Math.min(1,max/Math.max(img.width,img.height));
+
         const canvas=document.createElement("canvas");
         canvas.width=Math.round(img.width*scale);
         canvas.height=Math.round(img.height*scale);
+
         const ctx=canvas.getContext("2d");
         ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
         resolve(canvas.toDataURL("image/jpeg",0.78));
       };
+
       img.src=reader.result;
     };
+
     reader.readAsDataURL(file);
   });
 }
@@ -608,19 +815,26 @@ document.getElementById("avatarUpload").addEventListener("change",async event=>{
   }
 
   message("uploadMessage","Preparing your photograph...");
+
   try{
     pendingCustomImage=await compressUploadedImage(file);
+
     document.getElementById("customPreview").src=pendingCustomImage;
     document.getElementById("customPreviewArea").classList.remove("hidden");
+
     selectedAvatar={
       id:"custom_"+Date.now(),
       name:"Custom reference photo",
       type:"custom",
       image:pendingCustomImage
     };
+
     document.getElementById("characterName").value="My Custom Character";
+
     updateAvatarSelection();
+
     message("uploadMessage","Photograph ready. Tap Use This Photograph.","success");
+
   }catch(err){
     message("uploadMessage",err.message,"error");
   }
@@ -628,48 +842,66 @@ document.getElementById("avatarUpload").addEventListener("change",async event=>{
 
 function selectCustomAvatar(){
   if(!pendingCustomImage)return;
+
   selectedAvatar={
     id:"custom_"+Date.now(),
     name:"My Custom Character",
     type:"custom",
     image:pendingCustomImage
   };
+
   document.getElementById("characterName").value="My Custom Character";
+
   updateAvatarSelection();
+
   message("identityMessage","Custom photograph selected. Complete your settings and save.","success");
 }
 
 function clearCustomAvatar(){
   pendingCustomImage="";
+
   document.getElementById("avatarUpload").value="";
   document.getElementById("customPreviewArea").classList.add("hidden");
+
   message("uploadMessage","Photograph removed.");
+
   if(selectedAvatar?.type==="custom")selectedAvatar=null;
+
   updateAvatarSelection();
 }
 
 function loadIdentityStudio(){
   renderAvatarChoices();
+
   const stored=localStorage.getItem(identityStorageKey());
   savedIdentity=null;
+  pendingCustomImage="";
+
+  document.getElementById("customPreviewArea").classList.add("hidden");
+  document.getElementById("identityConsent").checked=false;
 
   if(stored){
     try{
       savedIdentity=JSON.parse(stored);
       selectedAvatar=savedIdentity.avatar || null;
+
       document.getElementById("characterName").value=savedIdentity.characterName || "";
       document.getElementById("voiceGender").value=savedIdentity.voiceGender || "female";
       document.getElementById("voiceAccent").value=savedIdentity.voiceAccent || "american";
       document.getElementById("voiceStyle").value=savedIdentity.voiceStyle || "natural";
       document.getElementById("identityConsent").checked=!!savedIdentity.consent;
+
       if(selectedAvatar?.type==="custom" && selectedAvatar.image){
         pendingCustomImage=selectedAvatar.image;
         document.getElementById("customPreview").src=pendingCustomImage;
         document.getElementById("customPreviewArea").classList.remove("hidden");
       }
+
     }catch(e){
       savedIdentity=null;
     }
+  }else{
+    selectedAvatar=null;
   }
 
   updateAvatarSelection();
@@ -690,6 +922,7 @@ function renderSavedIdentity(){
 
   const details=document.createElement("p");
   details.className="muted";
+
   details.textContent=
     "Avatar: "+(savedIdentity.avatar?.name || "Custom")+
     " · Voice: "+savedIdentity.voiceGender+
@@ -704,6 +937,7 @@ function renderSavedIdentity(){
     img.src=savedIdentity.avatar.image;
     img.alt="Saved custom reference photo";
     area.append(img);
+
   }else if(savedIdentity.avatar?.emoji){
     const icon=document.createElement("div");
     icon.className="avatar-art";
@@ -740,7 +974,9 @@ function saveIdentity(){
     localStorage.setItem(identityStorageKey(),JSON.stringify(profile));
     savedIdentity=profile;
     renderSavedIdentity();
+
     message("identityMessage","Character profile saved on this device!","success");
+
   }catch(err){
     message("identityMessage","Could not save this profile. The photograph may be too large or device storage may be full.","error");
   }
@@ -748,33 +984,280 @@ function saveIdentity(){
 
 function deleteSavedIdentity(){
   if(!confirm("Delete this saved character profile from this device?"))return;
+
   localStorage.removeItem(identityStorageKey());
+
   savedIdentity=null;
   selectedAvatar=null;
   pendingCustomImage="";
+
   document.getElementById("identityConsent").checked=false;
   document.getElementById("customPreviewArea").classList.add("hidden");
   document.getElementById("avatarUpload").value="";
+
   renderAvatarChoices();
   renderSavedIdentity();
+
   message("identityMessage","Saved character deleted.");
+}
+
+/* LIVE AVATAR CAMERA TRACKING ENGINE */
+
+async function loadFaceTrackingModel(){
+  if(faceLandmarker)return faceLandmarker;
+
+  if(faceLandmarkerLoading){
+    throw new Error("Face tracking is still loading. Please wait.");
+  }
+
+  faceLandmarkerLoading=true;
+
+  try{
+    message("trackingMessage","Downloading the face tracking engine. Please wait...");
+
+    const vision=await import(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/+esm"
+    );
+
+    const fileset=await vision.FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm"
+    );
+
+    faceLandmarker=await vision.FaceLandmarker.createFromOptions(fileset,{
+      baseOptions:{
+        modelAssetPath:
+          "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate:"GPU"
+      },
+      runningMode:"VIDEO",
+      numFaces:1,
+      outputFaceBlendshapes:true,
+      outputFacialTransformationMatrixes:true
+    });
+
+    return faceLandmarker;
+
+  }catch(error){
+    faceLandmarker=null;
+    throw new Error(
+      "Could not load the face tracking engine. Check your internet connection and try again."
+    );
+
+  }finally{
+    faceLandmarkerLoading=false;
+  }
+}
+
+async function startCamera(){
+  if(cameraRunning)return;
+
+  const startButton=document.getElementById("startCameraBtn");
+  const stopButton=document.getElementById("stopCameraBtn");
+
+  startButton.disabled=true;
+
+  try{
+    message("cameraStatus","Requesting camera permission...");
+
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      throw new Error("Camera access is unavailable. Open the app using HTTPS in a supported browser.");
+    }
+
+    cameraStream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{
+        facingMode:"user",
+        width:{ideal:640},
+        height:{ideal:480}
+      }
+    });
+
+    const video=document.getElementById("cameraVideo");
+    video.srcObject=cameraStream;
+
+    await video.play();
+
+    await loadFaceTrackingModel();
+
+    cameraRunning=true;
+    lastVideoTime=-1;
+
+    startButton.disabled=true;
+    stopButton.disabled=false;
+
+    message("cameraStatus","Camera active. Face tracking is running.","success");
+    message("trackingMessage","Move your head and face naturally to test the tracking.");
+
+    detectFaceFrame();
+
+  }catch(error){
+    stopCamera();
+
+    message("cameraStatus",error.message || "Could not start camera.","error");
+    message("trackingMessage","Camera could not start. Check browser permissions.");
+
+    startButton.disabled=false;
+    stopButton.disabled=true;
+  }
+}
+
+function detectFaceFrame(){
+  if(!cameraRunning)return;
+
+  const video=document.getElementById("cameraVideo");
+  const canvas=document.getElementById("faceCanvas");
+  const ctx=canvas.getContext("2d");
+
+  if(video.readyState>=2 && video.currentTime!==lastVideoTime){
+    lastVideoTime=video.currentTime;
+
+    try{
+      const results=faceLandmarker.detectForVideo(video,performance.now());
+
+      canvas.width=video.videoWidth || 640;
+      canvas.height=video.videoHeight || 480;
+
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+
+      if(results.faceLandmarks && results.faceLandmarks.length>0){
+        const landmarks=results.faceLandmarks[0];
+
+        drawFaceLandmarks(ctx,landmarks,canvas.width,canvas.height);
+        updateFaceReadings(landmarks,results.faceBlendshapes);
+
+      }else{
+        resetFaceReadings();
+      }
+
+    }catch(error){
+      message("trackingMessage","Tracking error. Try restarting the camera.");
+    }
+  }
+
+  cameraAnimationFrame=requestAnimationFrame(detectFaceFrame);
+}
+
+function drawFaceLandmarks(ctx,landmarks,width,height){
+  ctx.fillStyle="#a78bfa";
+
+  for(let i=0;i<landmarks.length;i+=5){
+    const point=landmarks[i];
+
+    ctx.beginPath();
+    ctx.arc(point.x*width,point.y*height,2,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function updateFaceReadings(landmarks,blendshapes){
+  document.getElementById("faceStatus").textContent="Detected";
+
+  const nose=landmarks[1] || landmarks[4];
+
+  let direction="Centre";
+
+  if(nose){
+    if(nose.x<0.43)direction="Left";
+    else if(nose.x>0.57)direction="Right";
+
+    if(nose.y<0.38)direction+=" / Up";
+    else if(nose.y>0.62)direction+=" / Down";
+  }
+
+  document.getElementById("headStatus").textContent=direction;
+
+  let mouth="Detected";
+  let eyes="Tracking";
+
+  const categories=blendshapes?.[0]?.categories || [];
+
+  const mouthOpen=categories.find(item=>item.categoryName==="jawOpen");
+  const leftBlink=categories.find(item=>item.categoryName==="eyeBlinkLeft");
+  const rightBlink=categories.find(item=>item.categoryName==="eyeBlinkRight");
+
+  if(mouthOpen && mouthOpen.score>0.35){
+    mouth="Open";
+  }else{
+    mouth="Closed";
+  }
+
+  if(
+    (leftBlink && leftBlink.score>0.45) ||
+    (rightBlink && rightBlink.score>0.45)
+  ){
+    eyes="Blink detected";
+  }
+
+  document.getElementById("mouthStatus").textContent=mouth;
+  document.getElementById("eyeStatus").textContent=eyes;
+}
+
+function resetFaceReadings(){
+  document.getElementById("faceStatus").textContent="Searching";
+  document.getElementById("headStatus").textContent="--";
+  document.getElementById("mouthStatus").textContent="--";
+  document.getElementById("eyeStatus").textContent="--";
+}
+
+function stopCamera(){
+  cameraRunning=false;
+
+  if(cameraAnimationFrame){
+    cancelAnimationFrame(cameraAnimationFrame);
+    cameraAnimationFrame=null;
+  }
+
+  if(cameraStream){
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream=null;
+  }
+
+  const video=document.getElementById("cameraVideo");
+  if(video){
+    video.pause();
+    video.srcObject=null;
+  }
+
+  const canvas=document.getElementById("faceCanvas");
+  if(canvas){
+    const ctx=canvas.getContext("2d");
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+
+  const startButton=document.getElementById("startCameraBtn");
+  const stopButton=document.getElementById("stopCameraBtn");
+
+  if(startButton)startButton.disabled=false;
+  if(stopButton)stopButton.disabled=true;
+
+  resetFaceReadings();
+
+  const status=document.getElementById("cameraStatus");
+  if(status)status.textContent="Camera is currently stopped.";
 }
 
 /* ADMIN DASHBOARD */
 
 function openAdmin(){
   if(!currentUser || currentUser.role!=="admin")return;
+
+  stopCamera();
+
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("studioScreen").classList.add("hidden");
   document.getElementById("adminScreen").classList.remove("hidden");
+
   loadUsers();
 }
 
 document.getElementById("createUserForm").addEventListener("submit",async e=>{
   e.preventDefault();
+
   const button=e.submitter;
   button.disabled=true;
+
   message("createMessage","Creating account...");
+
   try{
     const result=await api("/api/admin/users",{
       method:"POST",
@@ -783,35 +1266,48 @@ document.getElementById("createUserForm").addEventListener("submit",async e=>{
         password:document.getElementById("newPassword").value
       })
     });
+
     message("createMessage",result.message || "Account created successfully.","success");
+
     e.target.reset();
     await loadUsers();
+
   }catch(err){
     message("createMessage",err.message,"error");
-  }finally{button.disabled=false}
+  }finally{
+    button.disabled=false;
+  }
 });
 
 async function loadUsers(){
   const container=document.getElementById("usersList");
   container.innerHTML="<p class='muted'>Loading accounts...</p>";
+
   try{
     const data=await api("/api/admin/users");
     const users=data.users || data;
+
     container.innerHTML="";
+
     if(!Array.isArray(users) || users.length===0){
       container.textContent="No accounts found.";
       return;
     }
+
     for(const user of users){
       if(user.role==="admin")continue;
+
       const card=document.createElement("div");
       card.className="user-card";
+
       const heading=document.createElement("h3");
       heading.textContent=user.username;
+
       const status=document.createElement("p");
       status.className="muted";
       status.textContent="Status: "+(user.status || "active")+
         " · Device: "+(user.device_bound_at ? "Bound" : "Not bound");
+
       card.append(heading,status);
 
       const permissionTitle=document.createElement("p");
@@ -824,6 +1320,7 @@ async function loadUsers(){
 
       const actions=document.createElement("div");
       actions.className="actions";
+
       actions.append(
         makeButton("Save permissions",()=>savePermissions(user.id,permissionArea)),
         makeButton(user.status==="suspended"?"Activate":"Suspend",
@@ -832,10 +1329,13 @@ async function loadUsers(){
         makeButton("Reset password",()=>resetPassword(user.id)),
         makeButton("Delete account",()=>deleteUser(user.id))
       );
+
       card.append(actions);
       container.append(card);
+
       loadUserPermissions(user.id,permissionArea);
     }
+
   }catch(err){
     container.innerHTML="<p class='error'></p>";
     container.querySelector("p").textContent=err.message;
@@ -860,6 +1360,7 @@ async function loadUserPermissions(userId,area){
         if(typeof p==="string")enabled.add(p);
         else if(p.enabled===1 || p.enabled===true)enabled.add(p.feature);
       });
+
     }else if(saved && typeof saved==="object"){
       Object.entries(saved).forEach(([key,value])=>{
         if(value===true || value===1)enabled.add(key);
@@ -867,16 +1368,20 @@ async function loadUserPermissions(userId,area){
     }
 
     area.innerHTML="";
+
     FEATURES.forEach(([key,name])=>{
       const label=document.createElement("label");
       label.className="permission";
+
       const checkbox=document.createElement("input");
       checkbox.type="checkbox";
       checkbox.value=key;
       checkbox.checked=enabled.has(key);
+
       label.append(checkbox,document.createTextNode(name));
       area.append(label);
     });
+
   }catch(err){
     area.textContent="Could not load permissions: "+err.message;
   }
@@ -887,63 +1392,92 @@ async function savePermissions(userId,area){
     feature:input.value,
     enabled:input.checked
   }));
+
   try{
     await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions",{
       method:"POST",
       body:JSON.stringify({permissions})
     });
+
     alert("Permissions saved successfully.");
-  }catch(err){alert(err.message)}
+
+  }catch(err){
+    alert(err.message);
+  }
 }
 
 async function changeStatus(userId,status){
   if(!confirm("Change this account status to "+status+"?"))return;
+
   try{
     await api("/api/admin/users/"+encodeURIComponent(userId)+"/status",{
       method:"PATCH",
       body:JSON.stringify({status})
     });
+
     await loadUsers();
-  }catch(err){alert(err.message)}
+
+  }catch(err){
+    alert(err.message);
+  }
 }
 
 async function releaseDevice(userId){
   if(!confirm("Release this account's device lock?"))return;
+
   try{
     await api("/api/admin/users/"+encodeURIComponent(userId)+"/release-device",{
       method:"POST"
     });
+
     alert("Device released.");
     await loadUsers();
-  }catch(err){alert(err.message)}
+
+  }catch(err){
+    alert(err.message);
+  }
 }
 
 async function resetPassword(userId){
   const password=prompt("Enter the new password (minimum 12 characters):");
+
   if(password===null)return;
+
   if(password.length<12){
     alert("Password must be at least 12 characters.");
     return;
   }
+
   try{
     await api("/api/admin/users/"+encodeURIComponent(userId)+"/reset-password",{
       method:"POST",
       body:JSON.stringify({password})
     });
+
     alert("Password reset successfully.");
-  }catch(err){alert(err.message)}
+
+  }catch(err){
+    alert(err.message);
+  }
 }
 
 async function deleteUser(userId){
   if(!confirm("Permanently delete this account and its associated data?"))return;
+
   try{
     await api("/api/admin/users/"+encodeURIComponent(userId),{
       method:"DELETE"
     });
+
     alert("Account deleted.");
     await loadUsers();
-  }catch(err){alert(err.message)}
+
+  }catch(err){
+    alert(err.message);
+  }
 }
+
+/* APP START */
 
 (async function start(){
   try{
@@ -953,5 +1487,6 @@ async function deleteUser(userId){
   }
 })();
 </script>
+
 </body>
 </html>

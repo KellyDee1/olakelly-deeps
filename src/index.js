@@ -23,6 +23,33 @@ const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const DAILY_IMAGE_LIMIT = 10;
 const MAGIC_HOUR_API = "https://api.magichour.ai";
 
+const VIDEO_MODEL = "ltx-2.5";
+const VIDEO_DURATION = 5;
+const VIDEO_RESOLUTION = "480p";
+const VIDEO_ASPECT_RATIO = "16:9";
+
+// Prevent accidental repeated video submissions.
+// One generation request per user per 60 seconds.
+async function reserveVideoRequest(env, userId) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS video_generation_limits (
+      user_id TEXT PRIMARY KEY,
+      last_request_at TEXT NOT NULL
+    )
+  `).run();
+
+  const result = await env.DB.prepare(`
+    INSERT INTO video_generation_limits (user_id, last_request_at)
+    VALUES (?, datetime('now'))
+    ON CONFLICT(user_id)
+    DO UPDATE SET last_request_at = datetime('now')
+    WHERE last_request_at <= datetime('now', '-60 seconds')
+    RETURNING user_id
+  `).bind(userId).first();
+
+  return !!result;
+}
+
 async function hash(value) {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -321,7 +348,7 @@ async function getMagicHourAccount(env) {
   }
 }
 
-// Estimate the cost of a 5-second 480p video.
+// Estimate the cost of the fixed 5-second 480p video.
 // This request does not create a video or spend credits.
 async function estimateMagicHourVideo(env) {
   if (!env.MAGIC_HOUR_API_KEY) {
@@ -333,9 +360,9 @@ async function estimateMagicHourVideo(env) {
   try {
     const params = new URLSearchParams({
       tool: "text-to-video",
-      end_seconds: "5",
-      model: "ltx-2.5",
-      resolution: "480p"
+      end_seconds: String(VIDEO_DURATION),
+      model: VIDEO_MODEL,
+      resolution: VIDEO_RESOLUTION
     });
 
     const response = await fetch(
@@ -380,9 +407,9 @@ async function estimateMagicHourVideo(env) {
     return json({
       success: true,
       provider: "Magic Hour",
-      model: "ltx-2.5",
-      duration: 5,
-      resolution: "480p",
+      model: VIDEO_MODEL,
+      duration: VIDEO_DURATION,
+      resolution: VIDEO_RESOLUTION,
       estimatedCredits: Number(estimatedCredits),
       creditsWillBeSpent: false,
       message: "This is only a cost estimate. No credits were spent."
@@ -393,6 +420,269 @@ async function estimateMagicHourVideo(env) {
 
     return json({
       error: "Could not connect to Magic Hour to estimate the video cost."
+    }, 502);
+  }
+}
+
+// Create a real Magic Hour video.
+// This endpoint requires the user's explicit confirmation.
+async function generateMagicHourVideo(request, env, user) {
+  if (!(await canUseFeature(user, "ai_video_studio", env))) {
+    return json({
+      error: "You do not have permission to use AI Video Studio."
+    }, 403);
+  }
+
+  if (!env.MAGIC_HOUR_API_KEY) {
+    return json({
+      error: "Magic Hour API key is not configured."
+    }, 503);
+  }
+
+  const body = await readBody(request);
+
+  if (!body || typeof body.prompt !== "string") {
+    return json({
+      error: "Please enter a video description."
+    }, 400);
+  }
+
+  const prompt = body.prompt.trim();
+
+  if (!prompt || prompt.length > 1500) {
+    return json({
+      error: "Your video description must be between 1 and 1500 characters."
+    }, 400);
+  }
+
+  if (body.confirmSpend !== true) {
+    return json({
+      error: "Video generation requires your confirmation before credits are spent.",
+      confirmationRequired: true
+    }, 400);
+  }
+
+  // Check the current estimate immediately before generation.
+  const estimateResponse = await estimateMagicHourVideo(env);
+  const estimate = await estimateResponse.json().catch(() => ({}));
+
+  if (!estimateResponse.ok || !estimate.success) {
+    return json({
+      error: estimate.error || "Could not verify the video generation cost."
+    }, 502);
+  }
+
+  // Read the current account balance immediately before generation.
+  const accountResponse = await getMagicHourAccount(env);
+  const account = await accountResponse.json().catch(() => ({}));
+
+  if (!accountResponse.ok || !account.success) {
+    return json({
+      error: account.error || "Could not verify the Magic Hour credit balance."
+    }, 502);
+  }
+
+  const availableCredits = Number(account.credits);
+  const requiredCredits = Number(estimate.estimatedCredits);
+
+  if (
+    !Number.isFinite(availableCredits) ||
+    !Number.isFinite(requiredCredits)
+  ) {
+    return json({
+      error: "Could not verify the available or required Magic Hour credits."
+    }, 502);
+  }
+
+  if (availableCredits < requiredCredits) {
+    return json({
+      error: "You do not have enough Magic Hour credits for this video.",
+      availableCredits,
+      requiredCredits
+    }, 402);
+  }
+
+  // Stop accidental repeated submissions from the same account.
+  let reserved;
+
+  try {
+    reserved = await reserveVideoRequest(env, user.id);
+  } catch (error) {
+    console.error("VIDEO REQUEST LIMIT ERROR:", error);
+
+    return json({
+      error: "Could not verify the video request limit. Please try again."
+    }, 500);
+  }
+
+  if (!reserved) {
+    return json({
+      error: "Please wait 60 seconds before submitting another video.",
+      retryAfterSeconds: 60
+    }, 429);
+  }
+
+  try {
+    const response = await fetch(`${MAGIC_HOUR_API}/v1/text-to-video`, {
+      method: "POST",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
+      },
+      body: JSON.stringify({
+        end_seconds: VIDEO_DURATION,
+        aspect_ratio: VIDEO_ASPECT_RATIO,
+        model: VIDEO_MODEL,
+        resolution: VIDEO_RESOLUTION,
+        style: {
+          prompt
+        }
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      console.error("MAGIC HOUR VIDEO CREATE ERROR:", response.status, data);
+
+      return json({
+        error: data.message ||
+          data.error ||
+          "Magic Hour could not start video generation.",
+        providerStatus: response.status
+      }, response.status === 402 ? 402 : 502);
+    }
+
+    const projectId =
+      data.project_id ||
+      data.projectId ||
+      data.id ||
+      data.project?.id ||
+      data.data?.project_id ||
+      data.data?.id;
+
+    if (!projectId || typeof projectId !== "string") {
+      console.error("MAGIC HOUR VIDEO CREATE RESPONSE:", data);
+
+      return json({
+        error: "Magic Hour received the request but did not return a project ID. Check your Magic Hour projects before trying again.",
+        submitted: true
+      }, 502);
+    }
+
+    return json({
+      success: true,
+      provider: "Magic Hour",
+      projectId,
+      status: data.status || "QUEUED",
+      model: VIDEO_MODEL,
+      duration: VIDEO_DURATION,
+      resolution: VIDEO_RESOLUTION,
+      estimatedCredits: requiredCredits,
+      message: "Your video request has been submitted to Magic Hour."
+    });
+
+  } catch (error) {
+    console.error("MAGIC HOUR VIDEO GENERATION ERROR:", error);
+
+    return json({
+      error: "Could not submit the video request. Check your Magic Hour projects before retrying."
+    }, 502);
+  }
+}
+
+// Check the progress of a submitted Magic Hour video.
+async function checkMagicHourVideo(request, env, user) {
+  if (!(await canUseFeature(user, "ai_video_studio", env))) {
+    return json({
+      error: "You do not have permission to use AI Video Studio."
+    }, 403);
+  }
+
+  if (!env.MAGIC_HOUR_API_KEY) {
+    return json({
+      error: "Magic Hour API key is not configured."
+    }, 503);
+  }
+
+  const url = new URL(request.url);
+  const projectId = url.searchParams.get("projectId");
+
+  if (
+    !projectId ||
+    projectId.length > 200 ||
+    !/^[a-zA-Z0-9_-]+$/.test(projectId)
+  ) {
+    return json({
+      error: "A valid video project ID is required."
+    }, 400);
+  }
+
+  try {
+    const response = await fetch(
+      `${MAGIC_HOUR_API}/v1/video-projects/${encodeURIComponent(projectId)}`,
+      {
+        method: "GET",
+        headers: {
+          "Accept": "application/json",
+          "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
+        }
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      console.error("MAGIC HOUR VIDEO STATUS ERROR:", response.status);
+
+      return json({
+        error: "Could not check the Magic Hour video status.",
+        providerStatus: response.status
+      }, 502);
+    }
+
+    const status =
+      data.status ||
+      data.project?.status ||
+      data.data?.status ||
+      "UNKNOWN";
+
+    const downloads =
+      data.downloads ||
+      data.project?.downloads ||
+      data.data?.downloads ||
+      [];
+
+    const firstDownload = Array.isArray(downloads)
+      ? downloads[0]
+      : null;
+
+    const videoUrl =
+      typeof firstDownload === "string"
+        ? firstDownload
+        : firstDownload?.url ||
+          firstDownload?.download_url ||
+          null;
+
+    return json({
+      success: true,
+      provider: "Magic Hour",
+      projectId,
+      status,
+      videoUrl,
+      downloads,
+      message:
+        String(status).toLowerCase() === "complete"
+          ? "Your video is ready."
+          : "Your video is still processing. Check again shortly."
+    });
+
+  } catch (error) {
+    console.error("MAGIC HOUR VIDEO STATUS CONNECTION ERROR:", error);
+
+    return json({
+      error: "Could not connect to Magic Hour to check the video."
     }, 502);
   }
 }
@@ -582,8 +872,6 @@ async function handle(request, env) {
   }
 
   // Magic Hour video cost estimate
-  // Requires sign-in and AI Video Studio permission.
-  // Does not create a video or spend credits.
   if (path === "/api/video/estimate" && method === "GET") {
     const user = await currentUser(request, env);
 
@@ -598,6 +886,28 @@ async function handle(request, env) {
     }
 
     return estimateMagicHourVideo(env);
+  }
+
+  // Submit a real video-generation request.
+  if (path === "/api/video/generate" && method === "POST") {
+    const user = await currentUser(request, env);
+
+    if (!user || user.status !== "active") {
+      return json({ error: "Please sign in first." }, 401);
+    }
+
+    return generateMagicHourVideo(request, env, user);
+  }
+
+  // Check the status of a submitted video.
+  if (path === "/api/video/status" && method === "GET") {
+    const user = await currentUser(request, env);
+
+    if (!user || user.status !== "active") {
+      return json({ error: "Please sign in first." }, 401);
+    }
+
+    return checkMagicHourVideo(request, env, user);
   }
 
   // Admin routes
@@ -697,6 +1007,10 @@ async function handle(request, env) {
 
         await env.DB.prepare(
           "DELETE FROM projects WHERE user_id = ?"
+        ).bind(id).run();
+
+        await env.DB.prepare(
+          "DELETE FROM video_generation_limits WHERE user_id = ?"
         ).bind(id).run();
 
         await env.DB.prepare(

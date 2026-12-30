@@ -9,10 +9,11 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:Arial,sans-serif;color:white;background:linear-gradient(135deg,#090914,#17102d,#101b35)}
-button,input{font:inherit}
+button,input,textarea,select{font:inherit}
 button{border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(120deg,#8b5cf6,#ec4899);color:white;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5}
-input{width:100%;padding:13px;border:1px solid #39334e;border-radius:10px;background:#11101e;color:white;margin:7px 0 14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{width:100%;padding:13px;border:1px solid #39334e;border-radius:10px;background:#11101e;color:white;margin:7px 0 14px}
+textarea{min-height:120px;resize:vertical}
 label{font-size:13px;color:#c9c3db}
 header{padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ffffff18}
 .brand{font-size:21px;font-weight:900;letter-spacing:1px;color:#d8a3ff}
@@ -20,7 +21,9 @@ small{color:#aaa}
 main{max-width:1100px;margin:auto;padding:22px}
 .panel{background:#171526;border:1px solid #ffffff17;border-radius:18px;padding:20px;margin:18px 0}
 .login{max-width:420px;margin:65px auto;text-align:center}
-h1{font-size:27px}h2{font-size:20px}p{color:#bcb7cc;line-height:1.5}
+h1{font-size:27px}
+h2{font-size:20px}
+p{color:#bcb7cc;line-height:1.5}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
 .feature{padding:20px;border-radius:15px;min-height:145px;background:linear-gradient(140deg,#292044,#17253b);border:1px solid #ffffff18}
 .feature h3{margin:8px 0}
@@ -31,15 +34,25 @@ h1{font-size:27px}h2{font-size:20px}p{color:#bcb7cc;line-height:1.5}
 .user-card{background:#100f1d;border:1px solid #ffffff19;padding:16px;border-radius:13px;margin:12px 0}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .actions button{font-size:12px;padding:10px}
-.danger{background:#b91c1c}.secondary{background:#37304b}
+.danger{background:#b91c1c}
+.secondary{background:#37304b}
 .permission-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:15px 0}
 .permission{display:flex;gap:9px;align-items:center;padding:10px;border-radius:9px;background:#211d32}
 .permission input{width:auto;margin:0}
 hr{border:0;border-top:1px solid #ffffff18;margin:20px 0}
 footer{text-align:center;padding:25px;color:#777;font-size:12px}
+.studio-tool{background:#100f1d;border:1px solid #ffffff18;padding:18px;border-radius:14px;margin-top:18px}
+.image-preview{width:100%;max-width:700px;display:block;margin:18px auto;border-radius:14px;border:1px solid #ffffff25}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:20px}
+.gallery-item{background:#100f1d;padding:10px;border-radius:12px}
+.gallery-item img{width:100%;border-radius:9px;display:block}
+.status-line{padding:12px;background:#211d32;border-radius:10px;margin-top:12px;color:#d8c5ff}
+.two-column{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:600px){main{padding:12px}.panel{padding:15px}.two-column{grid-template-columns:1fr}header{padding:14px}}
 </style>
 </head>
 <body>
+
 <header>
  <div>
   <div class="brand">OLAKELLY DEEPS</div>
@@ -49,6 +62,7 @@ footer{text-align:center;padding:25px;color:#777;font-size:12px}
 </header>
 
 <main>
+
 <section id="loginScreen" class="panel login">
  <div style="font-size:45px">✦</div>
  <h1>Welcome Back</h1>
@@ -99,13 +113,44 @@ footer{text-align:center;padding:25px;color:#777;font-size:12px}
   <button id="backBtn" class="secondary">← Back to Dashboard</button>
   <h1 id="studioTitle">Studio</h1>
   <p id="studioDescription"></p>
-  <div class="feature">
+
+  <section id="imageStudio" class="studio-tool hidden">
+   <h2>🎨 AI Image Generator</h2>
+   <p>Turn your imagination into AI-generated images.</p>
+
+   <label for="imagePrompt">Describe the image you want</label>
+   <textarea id="imagePrompt" maxlength="1000" placeholder="Example: A beautiful futuristic African city at sunset, cinematic lighting, ultra detailed, realistic photography..."></textarea>
+
+   <div class="two-column">
+    <div>
+     <label for="imageSize">Image format</label>
+     <select id="imageSize">
+      <option value="square">Square</option>
+      <option value="portrait">Portrait</option>
+      <option value="landscape">Landscape</option>
+      <option value="portrait_tall">Tall Portrait</option>
+     </select>
+    </div>
+   </div>
+
+   <button id="generateImageBtn" style="width:100%">✨ Generate Image</button>
+   <div id="imageStatus" class="status-line hidden" aria-live="polite"></div>
+   <div id="imageResult"></div>
+
+   <hr>
+   <h3>Recent Images</h3>
+   <div id="imageGallery" class="gallery"></div>
+   <p><small>Generated images appear here during this browser session. Permanent cloud storage will be added separately.</small></p>
+  </section>
+
+  <section id="otherStudio" class="feature">
    <h3>Workspace</h3>
    <p>This studio is ready for its AI tools and processing integration.</p>
-   <p>Actual AI image, video and live-avatar processing requires connecting AI services.</p>
-  </div>
+   <p>Its AI service will be connected separately.</p>
+  </section>
  </div>
 </section>
+
 </main>
 <footer>OLAKELLY DEEPS · Private Creative Platform</footer>
 
@@ -123,6 +168,8 @@ const FEATURES=[
 const $=id=>document.getElementById(id);
 let currentUser=null;
 let currentPermissions=[];
+let activeStudio=null;
+let imageHistory=[];
 
 function getDeviceId(){
  let id=localStorage.getItem("olakelly_deeps_device_id");
@@ -165,6 +212,7 @@ function showLogin(){
 function showDashboard(user,permissions=[]){
  currentUser=user;
  currentPermissions=permissions||[];
+ activeStudio=null;
  $("loginScreen").classList.add("hidden");
  $("studioScreen").classList.add("hidden");
  $("dashboard").classList.remove("hidden");
@@ -185,6 +233,26 @@ function allowed(feature){
  return currentPermissions.some(p=>p.feature===feature&&Number(p.enabled)===1);
 }
 
+function openStudio(feature){
+ if(!allowed(feature.id)){
+  alert("You do not have permission to access this studio.");
+  return;
+ }
+ activeStudio=feature.id;
+ $("dashboard").classList.add("hidden");
+ $("studioScreen").classList.remove("hidden");
+ $("studioTitle").textContent=feature.icon+" "+feature.name;
+ $("studioDescription").textContent=feature.description;
+
+ const isImage=feature.id==="ai_image_studio";
+ $("imageStudio").classList.toggle("hidden",!isImage);
+ $("otherStudio").classList.toggle("hidden",isImage);
+
+ if(isImage){
+  $("imageStatus").classList.add("hidden");
+ }
+}
+
 function renderFeatures(){
  const grid=$("featureGrid");
  grid.innerHTML="";
@@ -198,12 +266,7 @@ function renderFeatures(){
   desc.textContent=feature.description;
   const btn=document.createElement("button");
   btn.textContent="Open Studio";
-  btn.addEventListener("click",()=>{
-   $("dashboard").classList.add("hidden");
-   $("studioScreen").classList.remove("hidden");
-   $("studioTitle").textContent=feature.icon+" "+feature.name;
-   $("studioDescription").textContent=feature.description;
-  });
+  btn.addEventListener("click",()=>openStudio(feature));
   card.append(heading,desc,btn);
   grid.appendChild(card);
  });
@@ -218,6 +281,7 @@ function renderFeatures(){
 $("backBtn").addEventListener("click",()=>{
  $("studioScreen").classList.add("hidden");
  $("dashboard").classList.remove("hidden");
+ activeStudio=null;
 });
 
 $("loginForm").addEventListener("submit",async event=>{
@@ -244,6 +308,9 @@ $("logoutBtn").addEventListener("click",async()=>{
  try{await api("/api/logout",{method:"POST"})}catch(e){}
  currentUser=null;
  currentPermissions=[];
+ imageHistory=[];
+ $("imageGallery").innerHTML="";
+ $("imageResult").innerHTML="";
  showLogin();
 });
 
@@ -306,7 +373,7 @@ async function loadUsers(){
    card.appendChild(permissions);
 
    const note=document.createElement("p");
-   note.textContent="Select the features to allow, then save. This backend version does not load previously saved selections into these boxes.";
+   note.textContent="Select the features to allow, then save permissions.";
    card.appendChild(note);
 
    const actions=document.createElement("div");
@@ -390,12 +457,172 @@ async function deleteUser(user){
  }catch(error){alert(error.message)}
 }
 
+/* AI IMAGE STUDIO */
+
+function setImageStatus(text,success=false){
+ const box=$("imageStatus");
+ box.textContent=text;
+ box.classList.remove("hidden");
+ box.style.color=success?"#86efac":"#d8c5ff";
+}
+
+function extractImageUrl(data){
+ if(!data)return null;
+ if(typeof data==="string"&&/^https?:\/\//i.test(data))return data;
+
+ const candidates=[
+  data.imageUrl,
+  data.image_url,
+  data.url,
+  data.image?.url,
+  data.result?.imageUrl,
+  data.result?.image_url,
+  data.result?.url,
+  data.result?.images?.[0]?.url,
+  data.images?.[0]?.url,
+  data.data?.images?.[0]?.url,
+  data.data?.image?.url,
+  data.data?.url
+ ];
+ return candidates.find(value=>typeof value==="string"&&/^https?:\/\//i.test(value))||null;
+}
+
+function showGeneratedImage(url,prompt){
+ $("imageResult").innerHTML="";
+ const img=document.createElement("img");
+ img.className="image-preview";
+ img.alt="AI generated image";
+ img.src=url;
+ img.loading="lazy";
+
+ const download=document.createElement("a");
+ download.href=url;
+ download.target="_blank";
+ download.rel="noopener noreferrer";
+ download.textContent="Open or save generated image";
+ download.style.color="#d8a3ff";
+ download.style.display="block";
+ download.style.textAlign="center";
+
+ $("imageResult").append(img,download);
+
+ imageHistory.unshift({url,prompt});
+ renderImageGallery();
+}
+
+function renderImageGallery(){
+ const gallery=$("imageGallery");
+ gallery.innerHTML="";
+ imageHistory.forEach(item=>{
+  const card=document.createElement("div");
+  card.className="gallery-item";
+  const img=document.createElement("img");
+  img.src=item.url;
+  img.alt="Generated image";
+  img.loading="lazy";
+  const caption=document.createElement("p");
+  caption.textContent=item.prompt;
+  card.append(img,caption);
+  gallery.appendChild(card);
+ });
+}
+
+async function waitForImage(requestId){
+ const maxAttempts=80;
+
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,2500));
+
+  const result=await api("/api/image/status/"+encodeURIComponent(requestId));
+  const status=String(result.status||result.state||"").toLowerCase();
+
+  const imageUrl=extractImageUrl(result);
+  if(imageUrl){
+   return imageUrl;
+  }
+
+  if(["failed","error","cancelled"].includes(status)){
+   throw new Error(result.error||result.message||"Image generation failed.");
+  }
+
+  if(["completed","complete","succeeded","success"].includes(status)){
+   throw new Error("Generation finished, but no image URL was returned.");
+  }
+
+  setImageStatus("Creating your image... Please wait. ("+(attempt+1)+")");
+ }
+
+ throw new Error("Image generation is taking longer than expected. Please try again.");
+}
+
+$("generateImageBtn").addEventListener("click",async()=>{
+ if(!currentUser||!allowed("ai_image_studio")){
+  alert("You do not have permission to generate images.");
+  return;
+ }
+
+ const prompt=$("imagePrompt").value.trim();
+ const size=$("imageSize").value;
+ const button=$("generateImageBtn");
+
+ if(prompt.length<3){
+  setImageStatus("Please enter a more detailed image description.");
+  return;
+ }
+
+ if(prompt.length>1000){
+  setImageStatus("Your prompt is too long. Maximum 1000 characters.");
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Generating...";
+ $("imageResult").innerHTML="";
+ setImageStatus("Sending your image request...");
+
+ try{
+  const submitted=await api("/api/image/generate",{
+   method:"POST",
+   body:JSON.stringify({
+    prompt:prompt,
+    size:size,
+    imageSize:size
+   })
+  });
+
+  const requestId=submitted.requestId||submitted.request_id||submitted.id;
+
+  const directUrl=extractImageUrl(submitted);
+  let imageUrl=directUrl;
+
+  if(!imageUrl){
+   if(!requestId){
+    throw new Error(submitted.error||"The image service did not return a request ID.");
+   }
+   setImageStatus("Your request has been accepted. Generating image...");
+   imageUrl=await waitForImage(requestId);
+  }
+
+  showGeneratedImage(imageUrl,prompt);
+  setImageStatus("Your image has been generated successfully! ✨",true);
+
+ }catch(error){
+  setImageStatus(error.message||"Something went wrong.");
+ }finally{
+  button.disabled=false;
+  button.textContent="✨ Generate Image";
+ }
+});
+
 async function checkSession(){
  try{
   const me=await api("/api/me");
   showDashboard(me.user,me.permissions||[]);
- }catch(error){showLogin()}
+ }catch(error){
+  showLogin();
+ }
 }
+
 checkSession();
 </script>
 </body>

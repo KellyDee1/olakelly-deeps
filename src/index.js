@@ -1,11 +1,8 @@
+
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store",
-      ...headers
-    }
+    headers: { "Content-Type": "application/json", ...headers }
   });
 
 const randomId = () => crypto.randomUUID();
@@ -21,7 +18,6 @@ const FEATURES = [
 async function hash(value) {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-
   return Array.from(new Uint8Array(digest))
     .map(b => b.toString(16).padStart(2, "0"))
     .join("");
@@ -58,12 +54,16 @@ async function checkPassword(password, stored) {
   return actual === stored;
 }
 
-function cookie(value) {
-  return `deeps_session=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`;
+async function readBody(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
 }
 
-function clearCookie() {
-  return "deeps_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
+function cookie(value) {
+  return `deeps_session=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`;
 }
 
 function getCookie(request) {
@@ -73,14 +73,6 @@ function getCookie(request) {
     .find(x => x.startsWith("deeps_session="));
 
   return item ? item.split("=").slice(1).join("=") : null;
-}
-
-async function readBody(request) {
-  try {
-    return await request.json();
-  } catch {
-    return null;
-  }
 }
 
 async function currentUser(request, env) {
@@ -102,9 +94,7 @@ async function currentUser(request, env) {
 async function requireAdmin(request, env) {
   const user = await currentUser(request, env);
 
-  return user &&
-    user.role === "admin" &&
-    user.status === "active"
+  return user && user.role === "admin" && user.status === "active"
     ? user
     : null;
 }
@@ -122,7 +112,10 @@ async function createSession(user, deviceHash, env) {
 
 async function getPermissions(userId, env) {
   const result = await env.DB.prepare(
-    "SELECT feature, enabled FROM permissions WHERE user_id = ?"
+    `SELECT id, user_id, feature, enabled
+     FROM permissions
+     WHERE user_id = ?
+     ORDER BY feature`
   ).bind(userId).all();
 
   return result.results || [];
@@ -141,27 +134,21 @@ async function handle(request, env) {
     });
   }
 
-  // One-time initial Super Admin setup
+  // Initial Super Admin setup
   if (path === "/api/setup" && method === "POST") {
     const body = await readBody(request);
 
     if (!body) {
-      return json({ error: "Invalid request." }, 400);
+      return json({ error: "Invalid request body." }, 400);
     }
 
-    if (
-      !env.ADMIN_SETUP_KEY ||
-      body.setupKey !== env.ADMIN_SETUP_KEY
-    ) {
+    if (!env.ADMIN_SETUP_KEY ||
+        body.setupKey !== env.ADMIN_SETUP_KEY) {
       return json({ error: "Setup key is incorrect." }, 403);
     }
 
-    if (
-      typeof body.username !== "string" ||
-      !body.username.trim() ||
-      typeof body.password !== "string" ||
-      body.password.length < 12
-    ) {
+    if (!body.username || !body.password ||
+        body.password.length < 12) {
       return json({
         error: "Username and a password of at least 12 characters are required."
       }, 400);
@@ -198,15 +185,7 @@ async function handle(request, env) {
   if (path === "/api/login" && method === "POST") {
     const body = await readBody(request);
 
-    if (
-      !body ||
-      typeof body.username !== "string" ||
-      typeof body.password !== "string" ||
-      typeof body.deviceId !== "string" ||
-      !body.username.trim() ||
-      !body.password ||
-      !body.deviceId
-    ) {
+    if (!body || !body.username || !body.password || !body.deviceId) {
       return json({
         error: "Username, password and device ID are required."
       }, 400);
@@ -216,10 +195,8 @@ async function handle(request, env) {
       "SELECT * FROM users WHERE username = ?"
     ).bind(body.username.trim()).first();
 
-    if (
-      !user ||
-      !(await checkPassword(body.password, user.password_hash))
-    ) {
+    if (!user ||
+        !(await checkPassword(body.password, user.password_hash))) {
       return json({
         error: "Incorrect username or password."
       }, 401);
@@ -233,10 +210,8 @@ async function handle(request, env) {
 
     const deviceHash = await hash(body.deviceId);
 
-    if (
-      user.device_key_hash &&
-      user.device_key_hash !== deviceHash
-    ) {
+    if (user.device_key_hash &&
+        user.device_key_hash !== deviceHash) {
       return json({
         error: "This account is registered to another device. Contact the Super Admin."
       }, 403);
@@ -279,11 +254,11 @@ async function handle(request, env) {
     }
 
     return json({ success: true }, 200, {
-      "Set-Cookie": clearCookie()
+      "Set-Cookie": "deeps_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
     });
   }
 
-  // Current signed-in user and permissions
+  // Current signed-in user
   if (path === "/api/me" && method === "GET") {
     const user = await currentUser(request, env);
 
@@ -299,7 +274,7 @@ async function handle(request, env) {
     });
   }
 
-  // All admin routes require an active admin session
+  // Admin endpoints
   if (path.startsWith("/api/admin/")) {
     const admin = await requireAdmin(request, env);
 
@@ -311,46 +286,54 @@ async function handle(request, env) {
     if (path === "/api/admin/users" && method === "GET") {
       const result = await env.DB.prepare(
         `SELECT id, username, role, status, device_bound_at, created_at
-         FROM users ORDER BY created_at DESC`
+         FROM users
+         ORDER BY created_at DESC`
       ).all();
 
       return json({ users: result.results || [] });
     }
 
-    // Create user
+    // Create member account
     if (path === "/api/admin/users" && method === "POST") {
       const body = await readBody(request);
 
-      if (
-        !body ||
-        typeof body.username !== "string" ||
-        !body.username.trim() ||
-        typeof body.password !== "string" ||
-        body.password.length < 12
-      ) {
+      if (!body || !body.username || !body.password ||
+          body.password.length < 12) {
         return json({
           error: "Username and password of at least 12 characters are required."
         }, 400);
       }
 
-      const id = randomId();
+      const username = body.username.trim();
 
-      try {
-        await env.DB.prepare(
-          `INSERT INTO users (id, username, password_hash, role, status)
-           VALUES (?, ?, ?, 'user', 'active')`
-        ).bind(
-          id,
-          body.username.trim(),
-          await passwordHash(body.password)
-        ).run();
-      } catch {
-        return json({
-          error: "Could not create this account. Check whether the username already exists."
-        }, 409);
+      if (!username) {
+        return json({ error: "Username is required." }, 400);
       }
 
-      return json({ success: true, id });
+      const existing = await env.DB.prepare(
+        "SELECT id FROM users WHERE username = ?"
+      ).bind(username).first();
+
+      if (existing) {
+        return json({ error: "That username already exists." }, 409);
+      }
+
+      const id = randomId();
+
+      await env.DB.prepare(
+        `INSERT INTO users (id, username, password_hash, role, status)
+         VALUES (?, ?, ?, 'user', 'active')`
+      ).bind(
+        id,
+        username,
+        await passwordHash(body.password)
+      ).run();
+
+      return json({
+        success: true,
+        id,
+        message: "Account created successfully."
+      });
     }
 
     const match = path.match(
@@ -358,30 +341,26 @@ async function handle(request, env) {
     );
 
     if (match) {
-      const id = decodeURIComponent(match[1]);
+      const id = match[1];
       const action = match[2];
 
       const target = await env.DB.prepare(
-        "SELECT id, role FROM users WHERE id = ?"
+        "SELECT id, username, role, status FROM users WHERE id = ?"
       ).bind(id).first();
 
       if (!target) {
-        return json({ error: "User not found." }, 404);
+        return json({ error: "User account not found." }, 404);
       }
 
-      // Prevent changes to the Super Admin account
-      if (target.role === "admin" && id === admin.id) {
+      // Prevent changing or deleting the Super Admin account
+      if (target.role === "admin") {
         return json({
-          error: "This action cannot be performed on your own admin account."
+          error: "This action cannot be performed on an admin account."
         }, 403);
       }
 
-      // Delete user
+      // Delete user and their saved data
       if (!action && method === "DELETE") {
-        if (id === admin.id) {
-          return json({ error: "You cannot delete yourself." }, 400);
-        }
-
         await env.DB.prepare(
           "DELETE FROM sessions WHERE user_id = ?"
         ).bind(id).run();
@@ -405,10 +384,7 @@ async function handle(request, env) {
       if (action === "status" && method === "PATCH") {
         const body = await readBody(request);
 
-        if (
-          !body ||
-          !["active", "suspended"].includes(body.status)
-        ) {
+        if (!body || !["active", "suspended"].includes(body.status)) {
           return json({ error: "Invalid status." }, 400);
         }
 
@@ -440,15 +416,11 @@ async function handle(request, env) {
         return json({ success: true });
       }
 
-      // Reset user password
+      // Reset member password
       if (action === "reset-password" && method === "POST") {
         const body = await readBody(request);
 
-        if (
-          !body ||
-          typeof body.password !== "string" ||
-          body.password.length < 12
-        ) {
+        if (!body || !body.password || body.password.length < 12) {
           return json({
             error: "Password must be at least 12 characters."
           }, 400);
@@ -468,21 +440,17 @@ async function handle(request, env) {
         return json({ success: true });
       }
 
-      // Load a user's saved permissions
+      // Load member permissions
       if (action === "permissions" && method === "GET") {
         const permissions = await getPermissions(id, env);
-
         return json({ permissions });
       }
 
-      // Save a user's permissions
+      // Save member permissions
       if (action === "permissions" && method === "POST") {
         const body = await readBody(request);
 
-        if (
-          !body ||
-          !Array.isArray(body.permissions)
-        ) {
+        if (!body || !Array.isArray(body.permissions)) {
           return json({
             error: "Permissions must be an array."
           }, 400);
@@ -491,42 +459,48 @@ async function handle(request, env) {
         const submitted = new Map();
 
         for (const item of body.permissions) {
-          if (
-            !item ||
-            typeof item.feature !== "string" ||
-            !FEATURES.includes(item.feature) ||
-            typeof item.enabled !== "boolean"
-          ) {
+          if (!item ||
+              typeof item.feature !== "string" ||
+              !FEATURES.includes(item.feature) ||
+              typeof item.enabled !== "boolean") {
             return json({
-              error: "One or more permission values are invalid."
+              error: "Invalid permission. Check the feature names and enabled values."
             }, 400);
           }
 
           submitted.set(item.feature, item.enabled);
         }
 
-        // Replace all saved permissions for this user.
-        await env.DB.prepare(
-          "DELETE FROM permissions WHERE user_id = ?"
-        ).bind(id).run();
+        // Store all five feature settings, including disabled ones.
+        // Each record receives its required unique ID.
+        const statements = [
+          env.DB.prepare(
+            "DELETE FROM permissions WHERE user_id = ?"
+          ).bind(id)
+        ];
 
         for (const feature of FEATURES) {
-          const enabled = submitted.get(feature) === true;
-
-          await env.DB.prepare(
-            `INSERT INTO permissions (id, user_id, feature, enabled)
-             VALUES (?, ?, ?, ?)`
-          ).bind(
-            randomId(),
-            id,
-            feature,
-            enabled ? 1 : 0
-          ).run();
+          statements.push(
+            env.DB.prepare(
+              `INSERT INTO permissions (id, user_id, feature, enabled)
+               VALUES (?, ?, ?, ?)`
+            ).bind(
+              randomId(),
+              id,
+              feature,
+              submitted.get(feature) === true ? 1 : 0
+            )
+          );
         }
+
+        await env.DB.batch(statements);
+
+        const saved = await getPermissions(id, env);
 
         return json({
           success: true,
-          permissions: await getPermissions(id, env)
+          message: "Permissions saved successfully.",
+          permissions: saved
         });
       }
     }
@@ -551,7 +525,6 @@ export default {
       return await handle(request, env);
     } catch (error) {
       console.error("OLAKELLY DEEPS ERROR:", error);
-
       return json({
         error: "A server error occurred. Please try again."
       }, 500);

@@ -321,6 +321,82 @@ async function getMagicHourAccount(env) {
   }
 }
 
+// Estimate the cost of a 5-second 480p video.
+// This request does not create a video or spend credits.
+async function estimateMagicHourVideo(env) {
+  if (!env.MAGIC_HOUR_API_KEY) {
+    return json({
+      error: "Magic Hour API key is not configured."
+    }, 503);
+  }
+
+  try {
+    const params = new URLSearchParams({
+      tool: "text-to-video",
+      end_seconds: "5",
+      model: "ltx-2.5",
+      resolution: "480p"
+    });
+
+    const response = await fetch(
+      `${MAGIC_HOUR_API}/v1/estimate/video?${params.toString()}`,
+      {
+        method: "GET",
+        headers: {
+          "Accept": "application/json",
+          "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
+        }
+      }
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      console.error("MAGIC HOUR ESTIMATE ERROR:", response.status);
+
+      return json({
+        error: "Magic Hour could not estimate the video cost.",
+        providerStatus: response.status
+      }, 502);
+    }
+
+    const estimatedCredits =
+      data.estimated_credits ??
+      data.estimatedCredits ??
+      data.credits;
+
+    if (
+      estimatedCredits === undefined ||
+      estimatedCredits === null ||
+      !Number.isFinite(Number(estimatedCredits))
+    ) {
+      console.error("MAGIC HOUR ESTIMATE RESPONSE:", data);
+
+      return json({
+        error: "Magic Hour did not return an estimated credit amount."
+      }, 502);
+    }
+
+    return json({
+      success: true,
+      provider: "Magic Hour",
+      model: "ltx-2.5",
+      duration: 5,
+      resolution: "480p",
+      estimatedCredits: Number(estimatedCredits),
+      creditsWillBeSpent: false,
+      message: "This is only a cost estimate. No credits were spent."
+    });
+
+  } catch (error) {
+    console.error("MAGIC HOUR ESTIMATE CONNECTION ERROR:", error);
+
+    return json({
+      error: "Could not connect to Magic Hour to estimate the video cost."
+    }, 502);
+  }
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -503,6 +579,25 @@ async function handle(request, env) {
     }
 
     return getMagicHourAccount(env);
+  }
+
+  // Magic Hour video cost estimate
+  // Requires sign-in and AI Video Studio permission.
+  // Does not create a video or spend credits.
+  if (path === "/api/video/estimate" && method === "GET") {
+    const user = await currentUser(request, env);
+
+    if (!user || user.status !== "active") {
+      return json({ error: "Please sign in first." }, 401);
+    }
+
+    if (!(await canUseFeature(user, "ai_video_studio", env))) {
+      return json({
+        error: "You do not have permission to use AI Video Studio."
+      }, 403);
+    }
+
+    return estimateMagicHourVideo(env);
   }
 
   // Admin routes

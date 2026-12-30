@@ -64,6 +64,8 @@ hr{border:0;border-top:1px solid #302a45;margin:18px 0}
 footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
 .account-result{background:#211d34;border:1px solid #393151;border-radius:12px;padding:15px;margin-top:12px}
 .account-result strong{color:#c5aaff}
+.estimate-result{background:#211d34;border:1px solid #66502b;border-radius:12px;padding:16px;margin-top:12px}
+.estimate-number{font-size:30px;font-weight:bold;color:#75e0a9;margin:8px 0}
 </style>
 </head>
 <body>
@@ -239,7 +241,7 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
       <p>Create and organise ideas for your AI video projects.</p>
 
       <div class="status-note">
-        Free-first mode: check your Magic Hour account before deciding whether to generate a video. Checking your balance does not spend credits.
+        Free-first mode: check your Magic Hour account and estimate video costs before deciding whether to generate. Checking your balance and requesting an estimate do not spend credits.
       </div>
 
       <div class="panel">
@@ -252,6 +254,22 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
           <p><strong>Plan:</strong> <span id="videoAccountTier">—</span></p>
           <p><strong>Available credits:</strong> <span id="videoAccountCredits">—</span></p>
           <p><strong>Auto Reload:</strong> <span id="videoAccountReload">—</span></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Video Cost Estimator</h3>
+        <p>Check the Magic Hour cost for a 5-second video using LTX 2.5 at 480p.</p>
+        <p class="muted">This estimate is for the current test configuration. It does not create a video or spend credits.</p>
+        <button id="estimateVideoCostBtn">Check Video Generation Cost</button>
+        <p id="videoEstimateMessage" class="message">No cost estimate has been requested yet.</p>
+        <div id="videoEstimateResult" class="estimate-result hidden">
+          <p><strong>Provider:</strong> Magic Hour</p>
+          <p><strong>Model:</strong> LTX 2.5</p>
+          <p><strong>Duration:</strong> 5 seconds</p>
+          <p><strong>Resolution:</strong> 480p</p>
+          <div class="estimate-number"><span id="videoEstimatedCredits">—</span> credits</div>
+          <p id="videoEstimateSafety" class="muted">Estimate only. No credits have been spent.</p>
         </div>
       </div>
 
@@ -590,6 +608,51 @@ $("checkVideoCreditsBtn").addEventListener("click",async()=>{
   }finally{
     button.disabled=false;
     button.textContent="Check Magic Hour Credits";
+  }
+});
+
+/* MAGIC HOUR VIDEO COST ESTIMATE */
+$("estimateVideoCostBtn").addEventListener("click",async()=>{
+  const button=$("estimateVideoCostBtn");
+  const resultBox=$("videoEstimateResult");
+
+  button.disabled=true;
+  button.textContent="Checking estimated cost...";
+  resultBox.classList.add("hidden");
+  showMessage("videoEstimateMessage","Requesting a cost estimate from Magic Hour...");
+
+  try{
+    const result=await api("/api/video/estimate");
+
+    if(result.success!==true){
+      throw new Error(result.error||result.message||"Video cost estimate failed.");
+    }
+
+    const credits=Number(result.estimatedCredits);
+
+    if(!Number.isFinite(credits)||credits<0){
+      throw new Error("Magic Hour returned an invalid credit estimate.");
+    }
+
+    $("videoEstimatedCredits").textContent=credits.toLocaleString();
+    $("videoEstimateSafety").textContent=
+      result.message||"Estimate only. No credits have been spent.";
+
+    resultBox.classList.remove("hidden");
+
+    showMessage(
+      "videoEstimateMessage",
+      "Cost estimate received successfully. No video was generated and no credits were spent."
+    );
+  }catch(error){
+    showMessage(
+      "videoEstimateMessage",
+      error.message||"Unable to estimate video cost.",
+      true
+    );
+  }finally{
+    button.disabled=false;
+    button.textContent="Check Video Generation Cost";
   }
 });
 

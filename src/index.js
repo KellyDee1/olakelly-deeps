@@ -21,6 +21,7 @@ const FEATURES = [
 
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const DAILY_IMAGE_LIMIT = 10;
+const MAGIC_HOUR_API = "https://api.magichour.ai";
 
 async function hash(value) {
   const bytes = new TextEncoder().encode(value);
@@ -141,7 +142,6 @@ async function canUseFeature(user, feature, env) {
   return !!permission && Number(permission.enabled) === 1;
 }
 
-// Create the daily usage table automatically.
 async function prepareImageUsage(env) {
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS ai_usage (
@@ -151,7 +151,6 @@ async function prepareImageUsage(env) {
   `).run();
 }
 
-// Reserve one of the app's daily image requests.
 async function reserveImageRequest(env) {
   await prepareImageUsage(env);
 
@@ -175,7 +174,6 @@ async function reserveImageRequest(env) {
   };
 }
 
-// Generate an image with Cloudflare Workers AI.
 async function generateImage(request, env, user) {
   if (!(await canUseFeature(user, "ai_image_studio", env))) {
     return json({
@@ -274,6 +272,55 @@ async function generateImage(request, env, user) {
   }
 }
 
+// Read Magic Hour account balance.
+// This request does not generate media or spend credits.
+async function getMagicHourAccount(env) {
+  if (!env.MAGIC_HOUR_API_KEY) {
+    return json({
+      error: "Magic Hour API key is not configured."
+    }, 503);
+  }
+
+  try {
+    const response = await fetch(`${MAGIC_HOUR_API}/v1/account`, {
+      method: "GET",
+      headers: {
+        "Accept": "application/json",
+        "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
+      }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      console.error("MAGIC HOUR ACCOUNT ERROR:", response.status);
+
+      return json({
+        error: response.status === 401
+          ? "Magic Hour rejected the API key. Check the Cloudflare secret."
+          : "Could not read the Magic Hour account.",
+        providerStatus: response.status
+      }, response.status === 401 ? 502 : 503);
+    }
+
+    return json({
+      success: true,
+      provider: "Magic Hour",
+      tier: data.tier,
+      credits: data.credits,
+      autoReload: data.auto_reload?.status || "unknown",
+      message: "Magic Hour connection verified. No credits were spent."
+    });
+
+  } catch (error) {
+    console.error("MAGIC HOUR CONNECTION ERROR:", error);
+
+    return json({
+      error: "Could not connect to Magic Hour."
+    }, 502);
+  }
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -284,7 +331,11 @@ async function handle(request, env) {
       status: "online",
       app: "OLAKELLY DEEPS",
       imageProvider: "Cloudflare Workers AI",
-      imageModel: IMAGE_MODEL
+      imageModel: IMAGE_MODEL,
+      videoProvider: "Magic Hour",
+      videoConnection: env.MAGIC_HOUR_API_KEY
+        ? "configured"
+        : "not_configured"
     });
   }
 
@@ -435,6 +486,23 @@ async function handle(request, env) {
     }
 
     return generateImage(request, env, user);
+  }
+
+  // Magic Hour balance check
+  if (path === "/api/video/account" && method === "GET") {
+    const user = await currentUser(request, env);
+
+    if (!user || user.status !== "active") {
+      return json({ error: "Please sign in first." }, 401);
+    }
+
+    if (!(await canUseFeature(user, "ai_video_studio", env))) {
+      return json({
+        error: "You do not have permission to use AI Video Studio."
+      }, 403);
+    }
+
+    return getMagicHourAccount(env);
   }
 
   // Admin routes

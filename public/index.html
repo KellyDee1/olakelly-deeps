@@ -1219,7 +1219,70 @@ function drawFaceLandmarks(ctx,landmarks,width,height){
   }
 }
 
+
 function updateFaceReadings(landmarks,blendshapes){
+  document.getElementById("faceStatus").textContent="Detected";
+
+  const nose=landmarks[1] || landmarks[4];
+  let direction="Centre";
+  let tilt=0;
+  let shiftX=0;
+  let shiftY=0;
+
+  if(nose){
+    if(nose.x<0.43){
+      direction="Left";
+      tilt=-12;
+      shiftX=-12;
+    }else if(nose.x>0.57){
+      direction="Right";
+      tilt=12;
+      shiftX=12;
+    }
+
+    if(nose.y<0.38){
+      direction+=" / Up";
+      shiftY=-8;
+    }else if(nose.y>0.62){
+      direction+=" / Down";
+      shiftY=8;
+    }
+  }
+
+  document.getElementById("headStatus").textContent=direction;
+  document.getElementById("avatarHeadMovement").textContent=direction;
+
+  const categories=blendshapes?.[0]?.categories || [];
+
+  const mouthOpen=categories.find(item=>item.categoryName==="jawOpen");
+  const leftBlink=categories.find(item=>item.categoryName==="eyeBlinkLeft");
+  const rightBlink=categories.find(item=>item.categoryName==="eyeBlinkRight");
+
+  const mouthIsOpen=mouthOpen && mouthOpen.score>0.35;
+  const eyesBlinking=
+    (leftBlink && leftBlink.score>0.45) ||
+    (rightBlink && rightBlink.score>0.45);
+
+  document.getElementById("mouthStatus").textContent=
+    mouthIsOpen ? "Open" : "Closed";
+
+  document.getElementById("eyeStatus").textContent=
+    eyesBlinking ? "Blink detected" : "Tracking";
+
+  document.getElementById("avatarMouthMovement").textContent=
+    mouthIsOpen ? "Open" : "Closed";
+
+  document.getElementById("avatarEyeMovement").textContent=
+    eyesBlinking ? "Blinking" : "Open";
+
+  const avatar=document.getElementById("avatarPreviewImage");
+
+  if(avatar && avatar.style.display==="block"){
+    avatar.style.transform=
+      `translate(${shiftX}px,${shiftY}px) rotate(${tilt}deg)`;
+  }
+}
+
   document.getElementById("faceStatus").textContent="Detected";
 
   const nose=landmarks[1] || landmarks[4];

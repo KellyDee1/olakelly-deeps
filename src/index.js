@@ -2,7 +2,11 @@
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", ...headers }
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      ...headers
+    }
   });
 
 const randomId = () => crypto.randomUUID();
@@ -14,6 +18,9 @@ const FEATURES = [
   "live_avatar",
   "my_projects"
 ];
+
+const IMAGE_MODEL = "fal-ai/flux/dev";
+const FAL_QUEUE_BASE = "https://queue.fal.run/fal-ai/flux";
 
 async function hash(value) {
   const bytes = new TextEncoder().encode(value);
@@ -120,6 +127,224 @@ async function getPermissions(userId, env) {
   ).bind(userId).all();
 
   return result.results || [];
+}
+
+async function canUseFeature(user, feature, env) {
+  if (!user || user.status !== "active") return false;
+  if (user.role === "admin") return true;
+
+  const permission = await env.DB.prepare(
+    `SELECT enabled FROM permissions
+     WHERE user_id = ? AND feature = ?`
+  ).bind(user.id, feature).first();
+
+  return !!permission && Number(permission.enabled) === 1;
+}
+
+// Submit a text-to-image generation request to fal.ai.
+async function generateImage(request, env, user) {
+  if (!(await canUseFeature(user, "ai_image_studio", env))) {
+    return json({
+      error: "You do not have permission to use AI Image Studio."
+    }, 403);
+  }
+
+  if (!env.FAL_KEY) {
+    return json({
+      error: "Image generation service is not configured."
+    }, 503);
+  }
+
+  const body = await readBody(request);
+
+  if (!body || typeof body.prompt !== "string") {
+    return json({ error: "Please enter an image description." }, 400);
+  }
+
+  const prompt = body.prompt.trim();
+
+  if (!prompt || prompt.length > 1000) {
+    return json({
+      error: "Your image description must be between 1 and 1000 characters."
+    }, 400);
+  }
+
+  const allowedSizes = [
+    "square",
+    "portrait",
+    "landscape",
+    "portrait_tall"
+  ];
+
+  const selectedSize = allowedSizes.includes(body.size)
+    ? body.size
+    : "square";
+
+  const imageSizes = {
+    square: "square",
+    portrait: "portrait_4_3",
+    landscape: "landscape_4_3",
+    portrait_tall: "portrait_16_9"
+  };
+
+  try {
+    const response = await fetch(
+      `https://queue.fal.run/${IMAGE_MODEL}`,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Key ${env.FAL_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          prompt,
+          image_size: imageSizes[selectedSize],
+          num_images: 1,
+          output_format: "jpeg",
+          enable_safety_checker: true
+        })
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      console.error("FAL SUBMISSION ERROR:", response.status, result);
+
+      return json({
+        error: "fal.ai could not accept the image request. Check your fal.ai account and credits."
+      }, 502);
+    }
+
+    if (!result.request_id) {
+      return json({
+        error: "The image service did not return a request ID."
+      }, 502);
+    }
+
+    return json({
+      success: true,
+      requestId: result.request_id,
+      status: result.status || "IN_QUEUE",
+      message: "Your image request has been submitted."
+    });
+
+  } catch (error) {
+    console.error("FAL CONNECTION ERROR:", error);
+
+    return json({
+      error: "Could not connect to the image generation service."
+    }, 502);
+  }
+}
+
+// Check generation progress and retrieve the finished image.
+async function checkImageStatus(request, env, user, requestId) {
+  if (!(await canUseFeature(user, "ai_image_studio", env))) {
+    return json({
+      error: "You do not have permission to use AI Image Studio."
+    }, 403);
+  }
+
+  if (!env.FAL_KEY) {
+    return json({
+      error: "Image generation service is not configured."
+    }, 503);
+  }
+
+  if (!/^[a-zA-Z0-9-]{10,80}$/.test(requestId)) {
+    return json({ error: "Invalid image request ID." }, 400);
+  }
+
+  try {
+    const headers = {
+      "Authorization": `Key ${env.FAL_KEY}`
+    };
+
+    const statusResponse = await fetch(
+      `${FAL_QUEUE_BASE}/requests/${encodeURIComponent(requestId)}/status`,
+      { headers }
+    );
+
+    const statusData = await statusResponse.json().catch(() => ({}));
+
+    if (!statusResponse.ok) {
+      console.error("FAL STATUS ERROR:", statusData);
+
+      return json({
+        error: "Could not check image generation status."
+      }, 502);
+    }
+
+    if (statusData.status !== "COMPLETED") {
+      return json({
+        success: true,
+        status: statusData.status || "IN_PROGRESS",
+        message: "Your image is still being generated."
+      });
+    }
+
+    if (statusData.error) {
+      return json({
+        success: false,
+        status: "FAILED",
+        error: "Image generation failed. Please try again."
+      }, 502);
+    }
+
+    const resultResponse = await fetch(
+      `${FAL_QUEUE_BASE}/requests/${encodeURIComponent(requestId)}`,
+      { headers }
+    );
+
+    const result = await resultResponse.json().catch(() => ({}));
+
+    if (!resultResponse.ok || !Array.isArray(result.images) ||
+        result.images.length === 0 || !result.images[0].url) {
+      console.error("FAL RESULT ERROR:", result);
+
+      return json({
+        success: false,
+        status: "FAILED",
+        error: "The image service did not return a usable image."
+      }, 502);
+    }
+
+    const images = result.images
+      .filter(item =>
+        item &&
+        typeof item.url === "string" &&
+        item.url.startsWith("https://")
+      )
+      .map(item => ({
+        url: item.url,
+        width: item.width || null,
+        height: item.height || null,
+        contentType: item.content_type || "image/jpeg"
+      }));
+
+    if (!images.length) {
+      return json({
+        success: false,
+        status: "FAILED",
+        error: "No valid image was returned."
+      }, 502);
+    }
+
+    return json({
+      success: true,
+      status: "COMPLETED",
+      prompt: result.prompt || "",
+      images
+    });
+
+  } catch (error) {
+    console.error("FAL STATUS CONNECTION ERROR:", error);
+
+    return json({
+      error: "Could not retrieve the generated image."
+    }, 502);
+  }
 }
 
 async function handle(request, env) {
@@ -270,6 +495,30 @@ async function handle(request, env) {
     const permissions = await getPermissions(user.id, env);
 
     return json({ user, permissions });
+  }
+
+  // AI Image Studio: submit generation request
+  if (path === "/api/image/generate" && method === "POST") {
+    const user = await currentUser(request, env);
+
+    if (!user || user.status !== "active") {
+      return json({ error: "Please sign in first." }, 401);
+    }
+
+    return generateImage(request, env, user);
+  }
+
+  // AI Image Studio: check request and retrieve result
+  if (path.startsWith("/api/image/status/") && method === "GET") {
+    const user = await currentUser(request, env);
+
+    if (!user || user.status !== "active") {
+      return json({ error: "Please sign in first." }, 401);
+    }
+
+    const requestId = path.slice("/api/image/status/".length);
+
+    return checkImageStatus(request, env, user, requestId);
   }
 
   // Admin routes
@@ -466,9 +715,6 @@ async function handle(request, env) {
           submitted.set(item.feature, item.enabled);
         }
 
-        // IMPORTANT:
-        // permissions.id is INTEGER PRIMARY KEY AUTOINCREMENT.
-        // SQLite must generate this ID automatically.
         const statements = [
           env.DB.prepare(
             "DELETE FROM permissions WHERE user_id = ?"
@@ -541,3 +787,4 @@ export default {
     }
   }
 };
+

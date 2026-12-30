@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:#090914;color:#f4f2ff;font-family:Arial,sans-serif}
 button,input,textarea,select{font:inherit}
-button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:#8657f5;color:white;font-weight:bold}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:#8657f5;color:white;font-weight:bold;min-height:44px}
 button:disabled{opacity:.5;cursor:not-allowed}
 input,textarea,select{width:100%;padding:13px;border:1px solid #34304c;border-radius:10px;background:#171528;color:white;margin:7px 0 14px}
 textarea{min-height:100px;resize:vertical}
@@ -42,7 +42,7 @@ p{line-height:1.5;color:#bcb7ce}
 .image-box img{max-width:100%;max-height:500px;border-radius:12px}
 .avatar-choice{background:#24203a;border:1px solid #40365d;padding:18px;font-size:30px}
 .avatar-choice.selected{border:2px solid #a98aff}
-video{width:100%;max-height:300px;background:#050509;border-radius:12px}
+video{width:100%;max-height:350px;background:#050509;border-radius:12px}
 #faceCanvas{display:none}
 .user-card{padding:16px;background:#211d34;border:1px solid #393151;border-radius:12px;margin:12px 0}
 .user-card p{margin:5px 0}
@@ -62,10 +62,11 @@ video{width:100%;max-height:300px;background:#050509;border-radius:12px}
 .platform.selected{border:2px solid #a98aff;background:#30264d}
 hr{border:0;border-top:1px solid #302a45;margin:18px 0}
 footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
-.account-result{background:#211d34;border:1px solid #393151;border-radius:12px;padding:15px;margin-top:12px}
+.account-result,.estimate-result{background:#211d34;border:1px solid #393151;border-radius:12px;padding:15px;margin-top:12px}
 .account-result strong{color:#c5aaff}
-.estimate-result{background:#211d34;border:1px solid #66502b;border-radius:12px;padding:16px;margin-top:12px}
 .estimate-number{font-size:30px;font-weight:bold;color:#75e0a9;margin:8px 0}
+.progress-note{padding:13px;background:#211d34;border:1px solid #66502b;border-radius:10px;margin:12px 0}
+.result-video{margin-top:15px}
 </style>
 </head>
 <body>
@@ -110,10 +111,10 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
         <strong>Camera Tracking</strong><span>Test facial movement tracking</span>
       </button>
       <button class="tile" data-feature="ai_video_studio">
-        <strong>AI Video Studio</strong><span>Prepare video projects</span>
+        <strong>AI Video Studio</strong><span>Animate your saved identity</span>
       </button>
       <button class="tile" data-feature="animation_studio">
-        <strong>Animation Studio</strong><span>Prepare avatar animation projects</span>
+        <strong>Animation Studio</strong><span>Create avatar animations</span>
       </button>
       <button class="tile" data-feature="my_projects">
         <strong>My Projects</strong><span>View and manage saved projects</span>
@@ -163,7 +164,7 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
       </div>
 
       <label>Upload reference photograph</label>
-      <input id="identityUpload" type="file" accept="image/*">
+      <input id="identityUpload" type="file" accept="image/jpeg,image/png,image/webp">
       <div id="customPreviewArea" class="image-box hidden">
         <img id="customPreview" alt="Uploaded reference photograph">
         <button id="useCustomAvatarBtn">Use This Photograph</button>
@@ -205,6 +206,7 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
         <h3>Saved Identity</h3>
         <p id="savedIdentityName"></p>
         <div id="savedIdentityPreview" class="image-box"></div>
+        <button id="openAnimationFromIdentity" class="success">Animate This Identity</button>
       </div>
 
       <hr>
@@ -238,19 +240,25 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
 
     <div id="videoStudio" class="panel hidden">
       <h3>AI Video Studio</h3>
-      <p>Create and organise ideas for your AI video projects.</p>
-
+      <p>Animate your saved photographic identity with AI.</p>
       <div class="status-note">
-        Free-first mode: check your Magic Hour account and estimate video costs before deciding whether to generate. Checking your balance and requesting an estimate do not spend credits.
+        Free-first mode. Checking your Magic Hour balance and estimating the cost do not spend credits. Video generation uses credits and will only begin after you approve the displayed cost.
+      </div>
+
+      <div class="panel">
+        <h3>Saved Identity</h3>
+        <div id="videoAvatarPreview" class="image-box">
+          <p class="muted">No saved photograph loaded.</p>
+        </div>
+        <p id="videoIdentityStatus" class="muted">Save a photograph in Identity Studio first.</p>
+        <button id="openIdentityFromVideo" class="secondary">Open Identity Studio</button>
       </div>
 
       <div class="panel">
         <h3>Magic Hour Account</h3>
-        <p>Check your available video credits and account plan.</p>
         <button id="checkVideoCreditsBtn" class="success">Check Magic Hour Credits</button>
         <p id="videoAccountMessage" class="message">Your account has not been checked yet.</p>
         <div id="videoAccountResult" class="account-result hidden">
-          <p><strong>Provider:</strong> Magic Hour</p>
           <p><strong>Plan:</strong> <span id="videoAccountTier">—</span></p>
           <p><strong>Available credits:</strong> <span id="videoAccountCredits">—</span></p>
           <p><strong>Auto Reload:</strong> <span id="videoAccountReload">—</span></p>
@@ -259,53 +267,49 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
 
       <div class="panel">
         <h3>Video Cost Estimator</h3>
-        <p>Check the Magic Hour cost for a 5-second video using LTX 2.5 at 480p.</p>
-        <p class="muted">This estimate is for the current test configuration. It does not create a video or spend credits.</p>
+        <p>5-second video · LTX 2.5 · 480p · Image-to-video · No audio.</p>
         <button id="estimateVideoCostBtn">Check Video Generation Cost</button>
-        <p id="videoEstimateMessage" class="message">No cost estimate has been requested yet.</p>
+        <p id="videoEstimateMessage" class="message">No estimate requested yet.</p>
         <div id="videoEstimateResult" class="estimate-result hidden">
-          <p><strong>Provider:</strong> Magic Hour</p>
-          <p><strong>Model:</strong> LTX 2.5</p>
-          <p><strong>Duration:</strong> 5 seconds</p>
-          <p><strong>Resolution:</strong> 480p</p>
+          <p><strong>Estimated cost</strong></p>
           <div class="estimate-number"><span id="videoEstimatedCredits">—</span> credits</div>
-          <p id="videoEstimateSafety" class="muted">Estimate only. No credits have been spent.</p>
+          <p class="muted">This is an estimate only. No credits have been spent.</p>
         </div>
       </div>
 
       <hr>
-      <h3>Video Project Setup</h3>
+      <h3>Create Your AI Video</h3>
       <label>Video project name</label>
-      <input id="videoProjectName" placeholder="My video project">
-      <label>Describe your video</label>
-      <textarea id="videoPrompt" maxlength="2000" placeholder="Describe the scene, subject, movement and visual style..."></textarea>
-      <label>Video orientation</label>
-      <select id="videoOrientation">
-        <option value="Portrait 9:16">Portrait 9:16</option>
-        <option value="Landscape 16:9">Landscape 16:9</option>
-        <option value="Square 1:1">Square 1:1</option>
-      </select>
-      <label>Target duration</label>
-      <select id="videoDuration">
-        <option value="5 seconds">5 seconds</option>
-        <option value="10 seconds">10 seconds</option>
-        <option value="15 seconds">15 seconds</option>
-        <option value="30 seconds">30 seconds</option>
-      </select>
-      <button id="saveVideoProjectBtn">Save Video Project</button>
+      <input id="videoProjectName" placeholder="My AI identity video" maxlength="100">
+      <label>Describe the movement</label>
+      <textarea id="videoPrompt" maxlength="1500" placeholder="Example: The person blinks naturally, gently turns their head, smiles softly and looks directly at the camera. Keep their identity and facial features consistent."></textarea>
+      <p class="muted">The current connected configuration creates a 5-second, 480p video without audio.</p>
+      <button id="generateAvatarVideoBtn" class="success">Generate AI Video</button>
       <p id="videoMessage" class="message"></p>
+      <div id="videoProgress" class="progress-note hidden">
+        <strong id="videoProgressTitle">Preparing your video...</strong>
+        <p id="videoProgressText" class="muted">Please keep this page open while the video is being processed.</p>
+      </div>
+      <div id="videoResult" class="result-video hidden">
+        <h3>Your AI Video</h3>
+        <video id="generatedVideo" controls playsinline></video>
+        <div class="row">
+          <button id="downloadVideoBtn">Download Video</button>
+          <button id="saveVideoProjectBtn" class="success">Save to My Projects</button>
+        </div>
+        <p id="videoSaveMessage" class="message"></p>
+      </div>
     </div>
 
     <div id="animationStudio" class="panel hidden">
       <h3>Animation Studio</h3>
-      <p>Prepare an animation project for your saved identity.</p>
-      <div class="status-note">Free-first mode: this is a project setup workspace, not a connected AI animation generator. No finished animation is being created yet.</div>
+      <p>Create a natural animation from your saved photographic identity.</p>
       <div class="panel" style="text-align:center">
         <div id="animationAvatar" style="font-size:75px">🧑</div>
         <p id="animationIdentityName">No saved identity selected</p>
       </div>
       <label>Animation project name</label>
-      <input id="animationProjectName" placeholder="My avatar animation">
+      <input id="animationProjectName" placeholder="My avatar animation" maxlength="100">
       <label>Movement style</label>
       <select id="animationMovement">
         <option value="Natural head movement">Natural head movement</option>
@@ -314,9 +318,18 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
         <option value="Full body movement">Full body movement</option>
       </select>
       <label>Animation description</label>
-      <textarea id="animationPrompt" placeholder="Describe the animation you want..."></textarea>
-      <button id="saveAnimationProjectBtn">Save Animation Project</button>
+      <textarea id="animationPrompt" maxlength="1500" placeholder="Describe the animation you want. Example: Natural blinking, a gentle smile and subtle head movement."></textarea>
+      <p class="muted">Uses the same 5-second, 480p image-to-video service. Credits are required.</p>
+      <button id="generateAnimationBtn" class="success">Generate Animation</button>
       <p id="animationMessage" class="message"></p>
+      <div id="animationResult" class="hidden">
+        <h3>Animation Result</h3>
+        <video id="generatedAnimation" controls playsinline></video>
+        <div class="row">
+          <button id="downloadAnimationBtn">Download Animation</button>
+          <button id="saveAnimationResultBtn" class="success">Save to My Projects</button>
+        </div>
+      </div>
     </div>
 
     <div id="liveAvatarStudio" class="panel hidden">
@@ -341,7 +354,7 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
     <div id="projectsStudio" class="panel hidden">
       <h3>My Projects</h3>
       <p>Your saved project records on this device.</p>
-      <p class="muted">Projects are currently stored in this browser's local storage. They are not yet synced to cloud storage or other devices.</p>
+      <p class="muted">Projects are stored in this browser's local storage. They are not yet synced to cloud storage or other devices. Video files remain on the video provider; project records store their video links.</p>
       <button id="refreshProjectsBtn" class="secondary">Refresh Projects</button>
       <div id="projectsList"></div>
       <p id="projectsEmpty" class="muted">No projects saved yet.</p>
@@ -391,7 +404,9 @@ const FEATURE_LABELS={
 let currentUser=null,currentPermissions=[];
 let cameraStream=null,faceLandmarker=null,trackingActive=false,animationFrame=null;
 let selectedIdentity=null,pendingPhoto=null,imageHistory=[],currentGeneratedImage="";
-let selectedPlatform="";
+let selectedPlatform="",magicCredits=null,estimatedCredits=null;
+let activeVideoProjectId=null,completedVideoUrl="",completedVideoName="";
+let completedAnimationUrl="",completedAnimationName="",videoPollTimer=null;
 
 const $=id=>document.getElementById(id);
 
@@ -415,10 +430,7 @@ async function api(path,options={}){
   let data={};
   try{data=await response.json();}catch(e){}
   if(!response.ok){
-    const message=data.details
-      ?(data.error||data.message||"Request failed")+" — "+data.details
-      :(data.error||data.message||"Request failed ("+response.status+")");
-    throw new Error(message);
+    throw new Error(data.error||data.message||"Request failed ("+response.status+")");
   }
   return data;
 }
@@ -435,8 +447,8 @@ function getDeviceId(){
 function hideAll(){
   [
     "loginScreen","appScreen","dashboard","studioScreen","adminDashboard",
-    "imageStudio","identityStudio","placeholderStudio","videoStudio",
-    "animationStudio","liveAvatarStudio","projectsStudio"
+    "imageStudio","identityStudio","videoStudio","animationStudio",
+    "liveAvatarStudio","projectsStudio"
   ].forEach(id=>$(id)?.classList.add("hidden"));
 }
 
@@ -462,8 +474,7 @@ function hasPermission(feature){
   const item=currentPermissions.find(p=>
     typeof p==="string"?p===feature:p&&p.feature===feature
   );
-  if(!item)return false;
-  return typeof item==="string"||item.enabled===true||item.enabled===1;
+  return !!item&&(typeof item==="string"||item.enabled===true||item.enabled===1);
 }
 
 function renderDashboard(){
@@ -501,6 +512,7 @@ function openFeature(feature){
   }
   if(feature==="ai_image_studio")loadImageUsage();
   if(feature==="live_avatar")loadSavedIdentity();
+  if(feature==="ai_video_studio")refreshVideoIdentity();
   if(feature==="animation_studio")loadAnimationIdentity();
   if(feature==="my_projects")renderProjects();
   if(feature==="live_avatar_call")refreshLiveIdentity();
@@ -558,6 +570,7 @@ async function checkSession(){
 
 async function logout(){
   stopCamera();
+  if(videoPollTimer)clearTimeout(videoPollTimer);
   try{await api("/api/logout",{method:"POST"});}catch(e){}
   currentUser=null;
   currentPermissions=[];
@@ -567,107 +580,16 @@ async function logout(){
   showMessage("loginMessage","You have been signed out.");
 }
 
-/* MAGIC HOUR ACCOUNT CHECK */
-$("checkVideoCreditsBtn").addEventListener("click",async()=>{
-  const button=$("checkVideoCreditsBtn");
-  const resultBox=$("videoAccountResult");
-
-  button.disabled=true;
-  button.textContent="Checking account...";
-  resultBox.classList.add("hidden");
-  showMessage("videoAccountMessage","Connecting securely to Magic Hour...");
-
-  try{
-    const result=await api("/api/video/account");
-
-    if(result.success===false){
-      throw new Error(result.message||result.error||"Magic Hour account check failed.");
-    }
-
-    $("videoAccountTier").textContent=result.tier||"Not provided";
-    $("videoAccountCredits").textContent=
-      result.credits===undefined||result.credits===null
-        ?"Not provided"
-        :Number(result.credits).toLocaleString();
-    $("videoAccountReload").textContent=
-      result.autoReload===true?"On":
-      result.autoReload===false?"Off":
-      "Not provided";
-
-    resultBox.classList.remove("hidden");
-    showMessage(
-      "videoAccountMessage",
-      result.message||"Magic Hour account information received successfully."
-    );
-  }catch(error){
-    showMessage(
-      "videoAccountMessage",
-      error.message||"Unable to check Magic Hour account.",
-      true
-    );
-  }finally{
-    button.disabled=false;
-    button.textContent="Check Magic Hour Credits";
-  }
-});
-
-/* MAGIC HOUR VIDEO COST ESTIMATE */
-$("estimateVideoCostBtn").addEventListener("click",async()=>{
-  const button=$("estimateVideoCostBtn");
-  const resultBox=$("videoEstimateResult");
-
-  button.disabled=true;
-  button.textContent="Checking estimated cost...";
-  resultBox.classList.add("hidden");
-  showMessage("videoEstimateMessage","Requesting a cost estimate from Magic Hour...");
-
-  try{
-    const result=await api("/api/video/estimate");
-
-    if(result.success!==true){
-      throw new Error(result.error||result.message||"Video cost estimate failed.");
-    }
-
-    const credits=Number(result.estimatedCredits);
-
-    if(!Number.isFinite(credits)||credits<0){
-      throw new Error("Magic Hour returned an invalid credit estimate.");
-    }
-
-    $("videoEstimatedCredits").textContent=credits.toLocaleString();
-    $("videoEstimateSafety").textContent=
-      result.message||"Estimate only. No credits have been spent.";
-
-    resultBox.classList.remove("hidden");
-
-    showMessage(
-      "videoEstimateMessage",
-      "Cost estimate received successfully. No video was generated and no credits were spent."
-    );
-  }catch(error){
-    showMessage(
-      "videoEstimateMessage",
-      error.message||"Unable to estimate video cost.",
-      true
-    );
-  }finally{
-    button.disabled=false;
-    button.textContent="Check Video Generation Cost";
-  }
-});
-
-/* LOCAL PROJECT STORAGE */
+/* PROJECT STORAGE */
 function projectStorageKey(){
   return "olakelly_projects_"+(currentUser?.id||currentUser?.username||"user");
 }
-
 function getProjects(){
   try{
     const value=JSON.parse(localStorage.getItem(projectStorageKey())||"[]");
     return Array.isArray(value)?value:[];
   }catch(e){return [];}
 }
-
 function saveProject(project){
   const projects=getProjects();
   projects.unshift({
@@ -679,10 +601,9 @@ function saveProject(project){
     localStorage.setItem(projectStorageKey(),JSON.stringify(projects.slice(0,100)));
     return true;
   }catch(error){
-    throw new Error("Browser storage is full. Try removing old projects or saving without large images.");
+    throw new Error("Browser storage is full. Remove old projects and try again.");
   }
 }
-
 function renderProjects(){
   const list=$("projectsList");
   const projects=getProjects();
@@ -708,11 +629,27 @@ function renderProjects(){
       img.style.cssText="max-width:100%;max-height:220px;border-radius:10px";
       card.appendChild(img);
     }
+    if(project.videoUrl){
+      const video=document.createElement("video");
+      video.controls=true;
+      video.playsInline=true;
+      video.src=project.videoUrl;
+      video.style.marginTop="10px";
+      card.appendChild(video);
+      const link=document.createElement("a");
+      link.href=project.videoUrl;
+      link.target="_blank";
+      link.rel="noopener";
+      link.textContent="Open video";
+      link.style.display="block";
+      link.style.margin="10px";
+      card.appendChild(link);
+    }
     const remove=document.createElement("button");
     remove.className="danger small-btn";
     remove.textContent="Delete Project";
     remove.addEventListener("click",()=>{
-      if(!confirm("Delete this project from this device?"))return;
+      if(!confirm("Delete this project record from this device?"))return;
       localStorage.setItem(projectStorageKey(),JSON.stringify(
         getProjects().filter(p=>p.id!==project.id)
       ));
@@ -722,14 +659,12 @@ function renderProjects(){
     list.appendChild(card);
   });
 }
-
 $("refreshProjectsBtn").addEventListener("click",renderProjects);
 
 /* IMAGE STUDIO */
 async function loadImageUsage(){
-  $("imageUsage").textContent="Daily image generation limit applies.";
+  $("imageUsage").textContent="Your daily image generation limit applies.";
 }
-
 $("generateImageBtn").addEventListener("click",async()=>{
   const prompt=$("imagePrompt").value.trim();
   if(!prompt){
@@ -756,7 +691,6 @@ $("generateImageBtn").addEventListener("click",async()=>{
     showMessage("imageMessage","Your image is ready.");
     imageHistory.unshift(image);
     renderImageGallery();
-    if(result.usage)$("imageUsage").textContent="Usage: "+JSON.stringify(result.usage);
   }catch(error){
     showMessage("imageMessage",error.message,true);
   }finally{
@@ -764,7 +698,6 @@ $("generateImageBtn").addEventListener("click",async()=>{
     button.textContent="Generate Image";
   }
 });
-
 $("downloadImageBtn").addEventListener("click",()=>{
   if(!currentGeneratedImage)return;
   const link=document.createElement("a");
@@ -774,7 +707,6 @@ $("downloadImageBtn").addEventListener("click",()=>{
   link.click();
   link.remove();
 });
-
 $("saveImageProjectBtn").addEventListener("click",()=>{
   if(!currentGeneratedImage)return;
   try{
@@ -787,12 +719,10 @@ $("saveImageProjectBtn").addEventListener("click",()=>{
     showMessage("imageMessage","Image project saved on this device.");
   }catch(error){showMessage("imageMessage",error.message,true);}
 });
-
 $("newImageBtn").addEventListener("click",()=>{
   $("imageResult").classList.add("hidden");
   $("imagePrompt").focus();
 });
-
 function renderImageGallery(){
   const gallery=$("imageGallery");
   gallery.innerHTML="";
@@ -811,69 +741,14 @@ function renderImageGallery(){
   });
 }
 
-/* VIDEO PROJECT WORKSPACE */
-$("saveVideoProjectBtn").addEventListener("click",()=>{
-  const prompt=$("videoPrompt").value.trim();
-  if(!prompt){
-    showMessage("videoMessage","Please describe your video project first.",true);
-    return;
-  }
-  try{
-    saveProject({
-      type:"AI Video Project",
-      name:$("videoProjectName").value.trim()||"My video project",
-      description:prompt,
-      orientation:$("videoOrientation").value,
-      duration:$("videoDuration").value,
-      status:"Prepared — video generation provider not connected"
-    });
-    showMessage("videoMessage","Video project saved. Video generation is not connected yet.");
-  }catch(error){showMessage("videoMessage",error.message,true);}
-});
-
-/* ANIMATION WORKSPACE */
-function loadAnimationIdentity(){
-  const saved=loadIdentityData();
-  $("animationIdentityName").textContent=saved?.name||"No saved identity selected";
-  $("animationAvatar").textContent=saved?.avatar||"🧑";
-  if(saved?.photo){
-    $("animationAvatar").innerHTML="";
-    const img=document.createElement("img");
-    img.src=saved.photo;
-    img.alt="Selected identity";
-    img.style.cssText="width:110px;height:110px;object-fit:cover;border-radius:50%";
-    $("animationAvatar").appendChild(img);
-  }
-}
-
-$("saveAnimationProjectBtn").addEventListener("click",()=>{
-  const prompt=$("animationPrompt").value.trim();
-  if(!prompt){
-    showMessage("animationMessage","Describe the animation you want first.",true);
-    return;
-  }
-  try{
-    saveProject({
-      type:"Animation Project",
-      name:$("animationProjectName").value.trim()||"My avatar animation",
-      description:prompt,
-      movement:$("animationMovement").value,
-      status:"Prepared — animation generator not connected"
-    });
-    showMessage("animationMessage","Animation project saved on this device.");
-  }catch(error){showMessage("animationMessage",error.message,true);}
-});
-
 /* IDENTITY STUDIO */
 function identityStorageKey(){
   return "olakelly_identity_"+(currentUser?.id||currentUser?.username||"user");
 }
-
 function loadIdentityData(){
   try{return JSON.parse(localStorage.getItem(identityStorageKey())||"null");}
   catch(e){return null;}
 }
-
 function loadSavedIdentity(){
   const saved=loadIdentityData();
   if(!saved)return;
@@ -884,7 +759,6 @@ function loadSavedIdentity(){
   $("voiceStyle").value=saved.style||"natural";
   renderSavedIdentity();
 }
-
 function renderSavedIdentity(){
   if(!selectedIdentity)return;
   $("savedIdentityPanel").classList.remove("hidden");
@@ -907,8 +781,9 @@ function renderSavedIdentity(){
     $("avatarPreviewImage").classList.add("hidden");
   }
   $("avatarPreviewMessage").textContent="Identity selected: "+(selectedIdentity.name||"My identity");
+  refreshVideoIdentity();
+  loadAnimationIdentity();
 }
-
 document.querySelectorAll(".avatar-choice").forEach(button=>{
   button.addEventListener("click",()=>{
     document.querySelectorAll(".avatar-choice").forEach(b=>b.classList.remove("selected"));
@@ -921,16 +796,16 @@ document.querySelectorAll(".avatar-choice").forEach(button=>{
     $("avatarPreviewMessage").textContent="Sample avatar selected.";
   });
 });
-
 $("identityUpload").addEventListener("change",event=>{
   const file=event.target.files?.[0];
   if(!file)return;
-  if(!file.type.startsWith("image/")){
-    showMessage("identityMessage","Please select an image file.",true);
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    showMessage("identityMessage","Choose a JPG, PNG or WEBP image.",true);
+    event.target.value="";
     return;
   }
-  if(file.size>10*1024*1024){
-    showMessage("identityMessage","Please choose an image smaller than 10 MB.",true);
+  if(file.size>7*1024*1024){
+    showMessage("identityMessage","Please choose an image smaller than 7 MB.",true);
     event.target.value="";
     return;
   }
@@ -939,12 +814,11 @@ $("identityUpload").addEventListener("change",event=>{
     pendingPhoto=reader.result;
     $("customPreview").src=pendingPhoto;
     $("customPreviewArea").classList.remove("hidden");
-    showMessage("identityMessage","Photograph loaded. Select Use This Photograph.");
+    showMessage("identityMessage","Photograph loaded. Confirm permission, then select Use This Photograph.");
   };
   reader.onerror=()=>showMessage("identityMessage","Unable to read that photograph.",true);
   reader.readAsDataURL(file);
 });
-
 $("useCustomAvatarBtn").addEventListener("click",()=>{
   if(!pendingPhoto)return;
   if(!$("identityConsent").checked){
@@ -958,20 +832,18 @@ $("useCustomAvatarBtn").addEventListener("click",()=>{
   $("avatarPreviewMessage").textContent="Uploaded photograph selected.";
   showMessage("identityMessage","Photograph selected. Save your identity settings.");
 });
-
 $("clearCustomAvatarBtn").addEventListener("click",()=>{
   pendingPhoto=null;
   $("identityUpload").value="";
   $("customPreviewArea").classList.add("hidden");
 });
-
 $("saveIdentityBtn").addEventListener("click",()=>{
-  if(!$("identityConsent").checked){
-    showMessage("identityMessage","Please confirm that you own the photograph or have permission to use it.",true);
-    return;
-  }
   if(!selectedIdentity){
     showMessage("identityMessage","Choose an avatar or upload a photograph first.",true);
+    return;
+  }
+  if(selectedIdentity.photo&&!$("identityConsent").checked){
+    showMessage("identityMessage","Please confirm that you own the photograph or have permission to use it.",true);
     return;
   }
   const profile={
@@ -988,11 +860,301 @@ $("saveIdentityBtn").addEventListener("click",()=>{
     renderSavedIdentity();
     showMessage("identityMessage","Identity settings saved on this device.");
     refreshLiveIdentity();
-    loadAnimationIdentity();
   }catch(error){
     showMessage("identityMessage","Unable to save. The photograph may be too large.",true);
   }
 });
+
+/* MAGIC HOUR ACCOUNT AND ESTIMATE */
+$("checkVideoCreditsBtn").addEventListener("click",async()=>{
+  const button=$("checkVideoCreditsBtn");
+  button.disabled=true;
+  button.textContent="Checking account...";
+  $("videoAccountResult").classList.add("hidden");
+  showMessage("videoAccountMessage","Connecting securely to Magic Hour...");
+  try{
+    const result=await api("/api/video/account");
+    if(result.success===false)throw new Error(result.message||result.error||"Account check failed.");
+    magicCredits=result.credits===undefined||result.credits===null?null:Number(result.credits);
+    $("videoAccountTier").textContent=result.tier||"Not provided";
+    $("videoAccountCredits").textContent=magicCredits===null?"Not provided":magicCredits.toLocaleString();
+    $("videoAccountReload").textContent=result.autoReload===true?"On":result.autoReload===false?"Off":"Not provided";
+    $("videoAccountResult").classList.remove("hidden");
+    showMessage("videoAccountMessage",result.message||"Magic Hour account checked.");
+  }catch(error){
+    magicCredits=null;
+    showMessage("videoAccountMessage",error.message,true);
+  }finally{
+    button.disabled=false;
+    button.textContent="Check Magic Hour Credits";
+  }
+});
+
+$("estimateVideoCostBtn").addEventListener("click",async()=>{
+  const button=$("estimateVideoCostBtn");
+  button.disabled=true;
+  button.textContent="Checking estimated cost...";
+  $("videoEstimateResult").classList.add("hidden");
+  showMessage("videoEstimateMessage","Requesting image-to-video estimate...");
+  try{
+    const result=await api("/api/video/estimate");
+    if(result.success!==true)throw new Error(result.error||result.message||"Estimate failed.");
+    const credits=Number(result.estimatedCredits);
+    if(!Number.isFinite(credits)||credits<=0)throw new Error("The provider returned an invalid estimate.");
+    estimatedCredits=credits;
+    $("videoEstimatedCredits").textContent=credits.toLocaleString();
+    $("videoEstimateResult").classList.remove("hidden");
+    showMessage("videoEstimateMessage","Estimate received. No credits have been spent.");
+  }catch(error){
+    estimatedCredits=null;
+    showMessage("videoEstimateMessage",error.message,true);
+  }finally{
+    button.disabled=false;
+    button.textContent="Check Video Generation Cost";
+  }
+});
+
+/* AVATAR PREVIEWS */
+function refreshVideoIdentity(){
+  const saved=loadIdentityData();
+  const preview=$("videoAvatarPreview");
+  preview.innerHTML="";
+  if(saved?.photo){
+    const img=document.createElement("img");
+    img.src=saved.photo;
+    img.alt="Saved identity photograph";
+    img.style.cssText="max-width:180px;max-height:180px;border-radius:50%";
+    preview.appendChild(img);
+    $("videoIdentityStatus").textContent="Ready to animate: "+(saved.name||"My identity");
+  }else{
+    preview.textContent=saved?"Your saved identity is a sample avatar. Upload a photograph to animate it.":"No saved photograph. Create one in Identity Studio.";
+    $("videoIdentityStatus").textContent="Image-to-video requires a saved photograph.";
+  }
+}
+function loadAnimationIdentity(){
+  const saved=loadIdentityData();
+  $("animationIdentityName").textContent=saved?.name||"No saved identity selected";
+  $("animationAvatar").innerHTML="";
+  if(saved?.photo){
+    const img=document.createElement("img");
+    img.src=saved.photo;
+    img.alt="Selected identity";
+    img.style.cssText="width:110px;height:110px;object-fit:cover;border-radius:50%";
+    $("animationAvatar").appendChild(img);
+  }else{
+    $("animationAvatar").textContent=saved?.avatar||"🧑";
+  }
+}
+
+/* UPLOAD PHOTO AND CREATE VIDEO */
+async function uploadIdentityPhoto(photoData){
+  const result=await api("/api/video/upload-avatar",{
+    method:"POST",
+    body:JSON.stringify({imageDataUrl:photoData})
+  });
+  if(result.success===false)throw new Error(result.error||result.message||"Photo upload failed.");
+  const filePath=result.filePath||result.file_path||result.data?.filePath;
+  if(!filePath)throw new Error("The upload service did not return an image file reference.");
+  return filePath;
+}
+
+function getVideoProjectId(result){
+  return result.projectId||result.project_id||result.id||
+    result.project?.id||result.data?.projectId||result.data?.id||null;
+}
+
+async function generateAvatarVideo({prompt,name,source}){
+  const saved=loadIdentityData();
+  if(!saved?.photo){
+    throw new Error("Save a reference photograph in Identity Studio before generating a video.");
+  }
+  if(!prompt.trim())throw new Error("Please describe the movement first.");
+
+  if(magicCredits===null){
+    throw new Error("Check your Magic Hour credits first.");
+  }
+  if(estimatedCredits===null){
+    throw new Error("Check the video cost estimate first.");
+  }
+  if(magicCredits<estimatedCredits){
+    throw new Error("Your available credits are below the estimated generation cost.");
+  }
+
+  const approved=confirm(
+    "Please review before generating.\n\n"+
+    "Project: "+name+"\n"+
+    "Duration: 5 seconds\n"+
+    "Resolution: 480p\n"+
+    "Model: LTX 2.5\n"+
+    "Estimated cost: "+estimatedCredits+" credits\n"+
+    "Available balance: "+magicCredits+" credits\n\n"+
+    "Magic Hour may charge credits when the video is queued. Continue?"
+  );
+  if(!approved)return;
+
+  const button=source==="animation"?$("generateAnimationBtn"):$("generateAvatarVideoBtn");
+  button.disabled=true;
+  button.textContent="Preparing photograph...";
+  showMessage(source==="animation"?"animationMessage":"videoMessage","Uploading your saved identity photograph...");
+  $("videoProgress").classList.remove("hidden");
+  $("videoProgressTitle").textContent="Uploading identity photograph...";
+  $("videoProgressText").textContent="Preparing your image for animation.";
+
+  try{
+    const imageFilePath=await uploadIdentityPhoto(saved.photo);
+    button.textContent="Submitting video...";
+    $("videoProgressTitle").textContent="Submitting animation request...";
+    $("videoProgressText").textContent="The provider will process your 5-second video.";
+
+    const result=await api("/api/video/generate",{
+      method:"POST",
+      body:JSON.stringify({
+        name,
+        prompt,
+        imageFilePath,
+        confirmSpend:true
+      })
+    });
+    if(result.success===false)throw new Error(result.error||result.message||"Video request failed.");
+
+    activeVideoProjectId=getVideoProjectId(result);
+    if(!activeVideoProjectId)throw new Error("The provider did not return a video project ID.");
+
+    completedVideoUrl="";
+    completedVideoName=name;
+    $("videoResult").classList.add("hidden");
+    $("animationResult").classList.add("hidden");
+    $("videoProgressTitle").textContent="Video generation in progress...";
+    $("videoProgressText").textContent="Your request has been accepted. Keep this page open while we check its status.";
+    showMessage(source==="animation"?"animationMessage":"videoMessage","Video request submitted. Waiting for the finished video...");
+    await pollVideoStatus(source);
+  }catch(error){
+    $("videoProgress").classList.add("hidden");
+    showMessage(source==="animation"?"animationMessage":"videoMessage",error.message||"Unable to generate video.",true);
+    button.disabled=false;
+    button.textContent=source==="animation"?"Generate Animation":"Generate AI Video";
+  }
+}
+
+async function pollVideoStatus(source){
+  if(!activeVideoProjectId)return;
+  try{
+    const result=await api("/api/video/status?projectId="+encodeURIComponent(activeVideoProjectId));
+    if(result.success===false)throw new Error(result.error||result.message||"Unable to check video status.");
+
+    const status=String(result.status||result.state||result.project?.status||"").toLowerCase();
+    const downloads=result.downloads||result.project?.downloads||result.data?.downloads||[];
+    const videoUrl=result.videoUrl||result.video_url||result.url||
+      result.project?.videoUrl||downloads[0]?.url||downloads[0]?.download_url||"";
+
+    if(videoUrl||["completed","complete","succeeded","success","ready"].includes(status)){
+      const finalUrl=videoUrl||result.downloadUrl||result.download_url;
+      if(!finalUrl)throw new Error("The provider reports completion but did not return a video link.");
+      completedVideoUrl=finalUrl;
+      $("videoProgress").classList.add("hidden");
+
+      if(source==="animation"){
+        $("generatedAnimation").src=finalUrl;
+        $("animationResult").classList.remove("hidden");
+        showMessage("animationMessage","Your animation is ready!");
+      }else{
+        $("generatedVideo").src=finalUrl;
+        $("videoResult").classList.remove("hidden");
+        showMessage("videoMessage","Your AI video is ready!");
+      }
+      $("generateAvatarVideoBtn").disabled=false;
+      $("generateAvatarVideoBtn").textContent="Generate AI Video";
+      $("generateAnimationBtn").disabled=false;
+      $("generateAnimationBtn").textContent="Generate Animation";
+      return;
+    }
+
+    if(["failed","error","cancelled","canceled"].includes(status)){
+      throw new Error(result.error||result.message||"The video provider could not complete this video.");
+    }
+
+    $("videoProgressTitle").textContent="Video generation in progress...";
+    $("videoProgressText").textContent="Current status: "+(status||"processing")+". Checking again shortly.";
+    videoPollTimer=setTimeout(()=>pollVideoStatus(source),5000);
+  }catch(error){
+    $("videoProgress").classList.add("hidden");
+    showMessage(source==="animation"?"animationMessage":"videoMessage",error.message||"Video status check failed.",true);
+    $("generateAvatarVideoBtn").disabled=false;
+    $("generateAvatarVideoBtn").textContent="Generate AI Video";
+    $("generateAnimationBtn").disabled=false;
+    $("generateAnimationBtn").textContent="Generate Animation";
+  }
+}
+
+$("generateAvatarVideoBtn").addEventListener("click",()=>{
+  generateAvatarVideo({
+    prompt:$("videoPrompt").value.trim(),
+    name:$("videoProjectName").value.trim()||"My AI identity video",
+    source:"video"
+  });
+});
+$("generateAnimationBtn").addEventListener("click",()=>{
+  const movement=$("animationMovement").value;
+  const extra=$("animationPrompt").value.trim();
+  const prompt=movement+". "+extra;
+  generateAvatarVideo({
+    prompt,
+    name:$("animationProjectName").value.trim()||"My avatar animation",
+    source:"animation"
+  });
+});
+
+function downloadRemoteVideo(url,filename){
+  if(!url)return;
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=filename;
+  link.target="_blank";
+  link.rel="noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+$("downloadVideoBtn").addEventListener("click",()=>{
+  downloadRemoteVideo(completedVideoUrl,"olakelly-deeps-video.mp4");
+});
+$("downloadAnimationBtn").addEventListener("click",()=>{
+  downloadRemoteVideo(completedVideoUrl,"olakelly-deeps-animation.mp4");
+});
+$("saveVideoProjectBtn").addEventListener("click",()=>{
+  if(!completedVideoUrl)return;
+  try{
+    saveProject({
+      type:"AI Generated Video",
+      name:completedVideoName||"My AI video",
+      description:$("videoPrompt").value.trim(),
+      videoUrl:completedVideoUrl,
+      status:"Completed"
+    });
+    showMessage("videoSaveMessage","Video project record saved to My Projects on this device.");
+  }catch(error){showMessage("videoSaveMessage",error.message,true);}
+});
+$("saveAnimationResultBtn").addEventListener("click",()=>{
+  if(!completedVideoUrl)return;
+  try{
+    saveProject({
+      type:"AI Animation",
+      name:$("animationProjectName").value.trim()||"My avatar animation",
+      description:$("animationPrompt").value.trim(),
+      videoUrl:completedVideoUrl,
+      status:"Completed"
+    });
+    showMessage("animationMessage","Animation project saved to My Projects on this device.");
+  }catch(error){showMessage("animationMessage",error.message,true);}
+});
+
+/* NAVIGATION FROM IDENTITY AND LIVE AVATAR */
+$("openAnimationFromIdentity").addEventListener("click",()=>{
+  if(hasPermission("animation_studio"))openFeature("animation_studio");
+  else alert("Animation Studio is not enabled for this account.");
+});
+$("openIdentityFromVideo").addEventListener("click",()=>openFeature("live_avatar"));
+$("openIdentityFromLive").addEventListener("click",()=>openFeature("live_avatar"));
 
 /* LIVE AVATAR PLATFORM SELECTOR */
 document.querySelectorAll("[data-platform]").forEach(button=>{
@@ -1001,18 +1163,15 @@ document.querySelectorAll("[data-platform]").forEach(button=>{
     document.querySelectorAll("[data-platform]").forEach(b=>b.classList.remove("selected"));
     button.classList.add("selected");
     showMessage("selectedPlatformMessage",
-      selectedPlatform+" selected. External camera connection is not active yet.");
+      selectedPlatform+" selected. External camera connection is not active.");
   });
 });
-
 function refreshLiveIdentity(){
   const saved=loadIdentityData();
   $("liveIdentityStatus").textContent=saved
     ?"Saved identity: "+(saved.name||"My identity")
     :"No saved identity yet. Open Identity Studio to create one.";
 }
-
-$("openIdentityFromLive").addEventListener("click",()=>openFeature("live_avatar"));
 
 /* CAMERA TRACKING */
 async function startCamera(){
@@ -1034,7 +1193,6 @@ async function startCamera(){
     $("cameraStatus").textContent="Camera unavailable: "+error.message;
   }
 }
-
 async function initializeFaceTracking(){
   if(!faceLandmarker){
     $("trackingMessage").textContent="Loading facial tracking model...";
@@ -1055,7 +1213,6 @@ async function initializeFaceTracking(){
   $("trackingMessage").textContent="Tracking is active.";
   trackFace();
 }
-
 function trackFace(){
   if(!trackingActive||!faceLandmarker)return;
   const video=$("cameraVideo");
@@ -1087,7 +1244,6 @@ function trackFace(){
   }
   animationFrame=requestAnimationFrame(trackFace);
 }
-
 function stopCamera(){
   trackingActive=false;
   if(animationFrame)cancelAnimationFrame(animationFrame);
@@ -1099,7 +1255,6 @@ function stopCamera(){
   if($("cameraVideo"))$("cameraVideo").srcObject=null;
   if($("cameraStatus"))$("cameraStatus").textContent="Camera is not running.";
 }
-
 $("startCameraBtn").addEventListener("click",startCamera);
 $("stopCameraBtn").addEventListener("click",stopCamera);
 
@@ -1118,7 +1273,6 @@ function openAdminDashboard(){
   $("adminDashboard").classList.remove("hidden");
   loadAdminUsers();
 }
-
 $("createUserForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const username=$("newUsername").value.trim();
@@ -1144,7 +1298,6 @@ $("createUserForm").addEventListener("submit",async event=>{
     button.textContent="Create Account";
   }
 });
-
 async function loadAdminUsers(){
   const list=$("adminUsersList");
   list.textContent="Loading users...";
@@ -1156,7 +1309,6 @@ async function loadAdminUsers(){
     users.forEach(user=>renderUserCard(user,list));
   }catch(error){list.textContent="Unable to load users: "+error.message;}
 }
-
 function renderUserCard(user,list){
   const card=document.createElement("div");
   card.className="user-card";
@@ -1169,7 +1321,6 @@ function renderUserCard(user,list){
   statusText.className=status==="active"?"status-active":"status-suspended";
   statusText.textContent=status==="active"?"Account active":"Account suspended";
   card.append(name,details,statusText);
-
   if(user.role==="admin"||user.role==="super_admin"){
     const note=document.createElement("p");
     note.className="muted";
@@ -1178,7 +1329,6 @@ function renderUserCard(user,list){
     list.appendChild(card);
     return;
   }
-
   const actions=document.createElement("div");
   actions.className="user-actions";
   const makeButton=(text,cls,handler)=>{
@@ -1200,7 +1350,6 @@ function renderUserCard(user,list){
   card.appendChild(actions);
   list.appendChild(card);
 }
-
 async function changeUserStatus(userId,newStatus){
   const action=newStatus==="active"?"activate":"suspend";
   if(!confirm("Are you sure you want to "+action+" this account?"))return;
@@ -1212,7 +1361,6 @@ async function changeUserStatus(userId,newStatus){
     await loadAdminUsers();
   }catch(error){alert(error.message);}
 }
-
 async function resetUserPassword(userId,username){
   const password=prompt("Enter a new password for "+username+". It must contain at least 12 characters.");
   if(password===null)return;
@@ -1225,7 +1373,6 @@ async function resetUserPassword(userId,username){
     alert("Password reset successfully. Give the new password securely to the account owner.");
   }catch(error){alert(error.message);}
 }
-
 async function managePermissions(userId,username){
   try{
     const result=await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions");
@@ -1292,7 +1439,6 @@ async function managePermissions(userId,username){
     });
   }catch(error){alert("Unable to load permissions: "+error.message);}
 }
-
 async function releaseUserDevice(userId,username){
   if(!confirm("Release the registered device for "+username+"? They will need to sign in again."))return;
   try{
@@ -1303,7 +1449,6 @@ async function releaseUserDevice(userId,username){
     await loadAdminUsers();
   }catch(error){alert(error.message);}
 }
-
 async function deleteUser(userId,username){
   const confirmation=prompt(
     "This will permanently delete "+username+" and their account data. Type DELETE to confirm."

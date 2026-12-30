@@ -26,10 +26,7 @@ const MAGIC_HOUR_API = "https://api.magichour.ai";
 const VIDEO_MODEL = "ltx-2.5";
 const VIDEO_DURATION = 5;
 const VIDEO_RESOLUTION = "480p";
-const VIDEO_ASPECT_RATIO = "16:9";
 
-// Prevent accidental repeated video submissions.
-// One generation request per user per 60 seconds.
 async function reserveVideoRequest(env, userId) {
   await env.DB.prepare(`
     CREATE TABLE IF NOT EXISTS video_generation_limits (
@@ -48,6 +45,16 @@ async function reserveVideoRequest(env, userId) {
   `).bind(userId).first();
 
   return !!result;
+}
+
+async function prepareVideoAssets(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS video_assets (
+      file_path TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
 }
 
 async function hash(value) {
@@ -293,14 +300,13 @@ async function generateImage(request, env, user) {
     }
 
     return json({
-      error: "Cloudflare could not generate this image. Please try again.",
-      details: errorText.slice(0, 300)
+      error: "Cloudflare could not generate this image. Please try again."
     }, 502);
   }
 }
 
 // Read Magic Hour account balance.
-// This request does not generate media or spend credits.
+// This does not spend credits.
 async function getMagicHourAccount(env) {
   if (!env.MAGIC_HOUR_API_KEY) {
     return json({
@@ -348,8 +354,8 @@ async function getMagicHourAccount(env) {
   }
 }
 
-// Estimate the cost of the fixed 5-second 480p video.
-// This request does not create a video or spend credits.
+// Estimate image-to-video cost.
+// This request does not generate media or spend credits.
 async function estimateMagicHourVideo(env) {
   if (!env.MAGIC_HOUR_API_KEY) {
     return json({
@@ -359,10 +365,11 @@ async function estimateMagicHourVideo(env) {
 
   try {
     const params = new URLSearchParams({
-      tool: "text-to-video",
+      tool: "image-to-video",
       end_seconds: String(VIDEO_DURATION),
       model: VIDEO_MODEL,
-      resolution: VIDEO_RESOLUTION
+      resolution: VIDEO_RESOLUTION,
+      audio: "false"
     });
 
     const response = await fetch(
@@ -407,9 +414,11 @@ async function estimateMagicHourVideo(env) {
     return json({
       success: true,
       provider: "Magic Hour",
+      tool: "image-to-video",
       model: VIDEO_MODEL,
       duration: VIDEO_DURATION,
       resolution: VIDEO_RESOLUTION,
+      audio: false,
       estimatedCredits: Number(estimatedCredits),
       creditsWillBeSpent: false,
       message: "This is only a cost estimate. No credits were spent."
@@ -424,8 +433,182 @@ async function estimateMagicHourVideo(env) {
   }
 }
 
-// Create a real Magic Hour video.
-// This endpoint requires the user's explicit confirmation.
+// Upload the user's existing avatar photograph to Magic Hour.
+// The signed upload URL and API key are never returned to the browser.
+async function uploadMagicHourAvatar(request, env, user) {
+  if (!(await canUseFeature(user, "ai_video_studio", env))) {
+    return json({
+      error: "You do not have permission to use AI Video Studio."
+    }, 403);
+  }
+
+  if (!env.MAGIC_HOUR_API_KEY) {
+    return json({
+      error: "Magic Hour API key is not configured."
+    }, 503);
+  }
+
+  const body = await readBody(request);
+
+  if (!body || typeof body.imageDataUrl !== "string") {
+    return json({
+      error: "Your saved avatar photograph is required."
+    }, 400);
+  }
+
+  const match = body.imageDataUrl.match(
+    /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/
+  );
+
+  if (!match) {
+    return json({
+      error: "Please provide a valid JPEG, PNG or WebP photograph."
+    }, 400);
+  }
+
+  const mimeType = match[1];
+  const base64 = match[2];
+
+  if (
+    base64.length > 11200000 ||
+    base64.length % 4 !== 0
+  ) {
+    return json({
+      error: "Your avatar photograph is too large or invalid. Maximum size is 8 MB."
+    }, 413);
+  }
+
+  let bytes;
+
+  try {
+    const binary = atob(base64);
+
+    if (binary.length === 0 || binary.length > 8 * 1024 * 1024) {
+      return json({
+        error: "Your avatar photograph must be smaller than 8 MB."
+      }, 413);
+    }
+
+    bytes = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+  } catch {
+    return json({
+      error: "The avatar photograph could not be decoded."
+    }, 400);
+  }
+
+  const extension = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+  }[mimeType];
+
+  try {
+    const uploadResponse = await fetch(
+      `${MAGIC_HOUR_API}/v1/files/upload-urls`,
+      {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
+        },
+        body: JSON.stringify({
+          items: [{
+            type: "image",
+            extension
+          }]
+        })
+      }
+    );
+
+    const uploadData = await uploadResponse.json().catch(() => ({}));
+
+    if (!uploadResponse.ok) {
+      console.error(
+        "MAGIC HOUR UPLOAD URL ERROR:",
+        uploadResponse.status
+      );
+
+      return json({
+        error: "Magic Hour could not prepare the avatar upload.",
+        providerStatus: uploadResponse.status
+      }, 502);
+    }
+
+    const item = Array.isArray(uploadData.items)
+      ? uploadData.items[0]
+      : null;
+
+    const uploadUrl = item?.upload_url;
+    const filePath = item?.file_path;
+
+    if (
+      typeof uploadUrl !== "string" ||
+      typeof filePath !== "string" ||
+      !/^api-assets\/[A-Za-z0-9._/-]+$/.test(filePath) ||
+      filePath.split("/").includes("..")
+    ) {
+      console.error("MAGIC HOUR UPLOAD RESPONSE INVALID");
+
+      return json({
+        error: "Magic Hour returned an invalid upload destination."
+      }, 502);
+    }
+
+    const signedUrl = new URL(uploadUrl);
+
+    if (signedUrl.protocol !== "https:") {
+      return json({
+        error: "Magic Hour returned an insecure upload destination."
+      }, 502);
+    }
+
+    const putResponse = await fetch(signedUrl.toString(), {
+      method: "PUT",
+      headers: {
+        "Content-Type": mimeType
+      },
+      body: bytes
+    });
+
+    if (!putResponse.ok) {
+      console.error("MAGIC HOUR PHOTO PUT ERROR:", putResponse.status);
+
+      return json({
+        error: "The avatar photograph could not be uploaded.",
+        providerStatus: putResponse.status
+      }, 502);
+    }
+
+    await prepareVideoAssets(env);
+
+    await env.DB.prepare(`
+      INSERT OR REPLACE INTO video_assets
+      (file_path, user_id, created_at)
+      VALUES (?, ?, CURRENT_TIMESTAMP)
+    `).bind(filePath, user.id).run();
+
+    return json({
+      success: true,
+      filePath,
+      message: "Your avatar photograph is uploaded and ready for animation. No credits were spent."
+    });
+
+  } catch (error) {
+    console.error("MAGIC HOUR AVATAR UPLOAD ERROR:", error);
+
+    return json({
+      error: "Could not upload your avatar photograph. Please try again."
+    }, 502);
+  }
+}
+
+// Generate a video from an uploaded avatar photograph.
+// Credits are spent only after explicit confirmation.
 async function generateMagicHourVideo(request, env, user) {
   if (!(await canUseFeature(user, "ai_video_studio", env))) {
     return json({
@@ -443,16 +626,40 @@ async function generateMagicHourVideo(request, env, user) {
 
   if (!body || typeof body.prompt !== "string") {
     return json({
-      error: "Please enter a video description."
+      error: "Please enter a video movement description."
     }, 400);
   }
 
   const prompt = body.prompt.trim();
+  const imageFilePath = body.imageFilePath;
 
   if (!prompt || prompt.length > 1500) {
     return json({
       error: "Your video description must be between 1 and 1500 characters."
     }, 400);
+  }
+
+  if (
+    typeof imageFilePath !== "string" ||
+    imageFilePath.length > 500 ||
+    !/^api-assets\/[A-Za-z0-9._/-]+$/.test(imageFilePath) ||
+    imageFilePath.split("/").includes("..")
+  ) {
+    return json({
+      error: "Please upload your avatar photograph before generating a video."
+    }, 400);
+  }
+
+  await prepareVideoAssets(env);
+
+  const ownedAsset = await env.DB.prepare(
+    "SELECT file_path FROM video_assets WHERE file_path = ? AND user_id = ?"
+  ).bind(imageFilePath, user.id).first();
+
+  if (!ownedAsset) {
+    return json({
+      error: "This uploaded avatar does not belong to your account. Please upload your photograph again."
+    }, 403);
   }
 
   if (body.confirmSpend !== true) {
@@ -462,7 +669,7 @@ async function generateMagicHourVideo(request, env, user) {
     }, 400);
   }
 
-  // Check the current estimate immediately before generation.
+  // Verify the image-to-video estimate immediately before generation.
   const estimateResponse = await estimateMagicHourVideo(env);
   const estimate = await estimateResponse.json().catch(() => ({}));
 
@@ -472,7 +679,7 @@ async function generateMagicHourVideo(request, env, user) {
     }, 502);
   }
 
-  // Read the current account balance immediately before generation.
+  // Verify the current account balance.
   const accountResponse = await getMagicHourAccount(env);
   const account = await accountResponse.json().catch(() => ({}));
 
@@ -502,7 +709,7 @@ async function generateMagicHourVideo(request, env, user) {
     }, 402);
   }
 
-  // Stop accidental repeated submissions from the same account.
+  // Prevent repeated submissions from the same account.
   let reserved;
 
   try {
@@ -523,33 +730,43 @@ async function generateMagicHourVideo(request, env, user) {
   }
 
   try {
-    const response = await fetch(`${MAGIC_HOUR_API}/v1/text-to-video`, {
-      method: "POST",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
-      },
-      body: JSON.stringify({
-        end_seconds: VIDEO_DURATION,
-        aspect_ratio: VIDEO_ASPECT_RATIO,
-        model: VIDEO_MODEL,
-        resolution: VIDEO_RESOLUTION,
-        style: {
-          prompt
-        }
-      })
-    });
+    const response = await fetch(
+      `${MAGIC_HOUR_API}/v1/image-to-video`,
+      {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`,
+          "Idempotency-Key": randomId()
+        },
+        body: JSON.stringify({
+          name: typeof body.name === "string"
+            ? body.name.trim().slice(0, 100) || "OLAKELLY DEEPS Avatar Animation"
+            : "OLAKELLY DEEPS Avatar Animation",
+          model: VIDEO_MODEL,
+          resolution: VIDEO_RESOLUTION,
+          end_seconds: VIDEO_DURATION,
+          audio: false,
+          assets: {
+            image_file_path: imageFilePath
+          },
+          style: {
+            prompt
+          }
+        })
+      }
+    );
 
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      console.error("MAGIC HOUR VIDEO CREATE ERROR:", response.status, data);
+      console.error("MAGIC HOUR VIDEO CREATE ERROR:", response.status);
 
       return json({
-        error: data.message ||
-          data.error ||
-          "Magic Hour could not start video generation.",
+        error: response.status === 402
+          ? "Magic Hour reports that there are not enough credits."
+          : "Magic Hour could not start avatar animation.",
         providerStatus: response.status
       }, response.status === 402 ? 402 : 502);
     }
@@ -563,7 +780,7 @@ async function generateMagicHourVideo(request, env, user) {
       data.data?.id;
 
     if (!projectId || typeof projectId !== "string") {
-      console.error("MAGIC HOUR VIDEO CREATE RESPONSE:", data);
+      console.error("MAGIC HOUR VIDEO CREATE RESPONSE INVALID");
 
       return json({
         error: "Magic Hour received the request but did not return a project ID. Check your Magic Hour projects before trying again.",
@@ -580,7 +797,7 @@ async function generateMagicHourVideo(request, env, user) {
       duration: VIDEO_DURATION,
       resolution: VIDEO_RESOLUTION,
       estimatedCredits: requiredCredits,
-      message: "Your video request has been submitted to Magic Hour."
+      message: "Your avatar animation has been submitted to Magic Hour."
     });
 
   } catch (error) {
@@ -592,7 +809,7 @@ async function generateMagicHourVideo(request, env, user) {
   }
 }
 
-// Check the progress of a submitted Magic Hour video.
+// Check progress of a submitted video.
 async function checkMagicHourVideo(request, env, user) {
   if (!(await canUseFeature(user, "ai_video_studio", env))) {
     return json({
@@ -671,7 +888,6 @@ async function checkMagicHourVideo(request, env, user) {
       projectId,
       status,
       videoUrl,
-      downloads,
       message:
         String(status).toLowerCase() === "complete"
           ? "Your video is ready."
@@ -699,6 +915,8 @@ async function handle(request, env) {
       imageProvider: "Cloudflare Workers AI",
       imageModel: IMAGE_MODEL,
       videoProvider: "Magic Hour",
+      videoModel: VIDEO_MODEL,
+      videoTool: "image-to-video",
       videoConnection: env.MAGIC_HOUR_API_KEY
         ? "configured"
         : "not_configured"
@@ -871,7 +1089,7 @@ async function handle(request, env) {
     return getMagicHourAccount(env);
   }
 
-  // Magic Hour video cost estimate
+  // Image-to-video cost estimate
   if (path === "/api/video/estimate" && method === "GET") {
     const user = await currentUser(request, env);
 
@@ -888,7 +1106,18 @@ async function handle(request, env) {
     return estimateMagicHourVideo(env);
   }
 
-  // Submit a real video-generation request.
+  // Upload saved avatar photograph
+  if (path === "/api/video/upload-avatar" && method === "POST") {
+    const user = await currentUser(request, env);
+
+    if (!user || user.status !== "active") {
+      return json({ error: "Please sign in first." }, 401);
+    }
+
+    return uploadMagicHourAvatar(request, env, user);
+  }
+
+  // Submit an approved avatar animation
   if (path === "/api/video/generate" && method === "POST") {
     const user = await currentUser(request, env);
 
@@ -899,7 +1128,7 @@ async function handle(request, env) {
     return generateMagicHourVideo(request, env, user);
   }
 
-  // Check the status of a submitted video.
+  // Check video status
   if (path === "/api/video/status" && method === "GET") {
     const user = await currentUser(request, env);
 
@@ -1011,6 +1240,10 @@ async function handle(request, env) {
 
         await env.DB.prepare(
           "DELETE FROM video_generation_limits WHERE user_id = ?"
+        ).bind(id).run();
+
+        await env.DB.prepare(
+          "DELETE FROM video_assets WHERE user_id = ?"
         ).bind(id).run();
 
         await env.DB.prepare(
@@ -1130,15 +1363,10 @@ async function handle(request, env) {
         try {
           await env.DB.batch(statements);
         } catch (error) {
-          console.error(
-            "PERMISSIONS SAVE ERROR:",
-            error.message,
-            error.stack
-          );
+          console.error("PERMISSIONS SAVE ERROR:", error.message);
 
           return json({
-            error: "Could not save permissions.",
-            details: error.message
+            error: "Could not save permissions."
           }, 500);
         }
 
@@ -1174,8 +1402,7 @@ export default {
       console.error("OLAKELLY DEEPS ERROR:", error);
 
       return json({
-        error: "A server error occurred. Please try again.",
-        details: error.message
+        error: "A server error occurred. Please try again."
       }, 500);
     }
   }

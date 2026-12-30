@@ -3,627 +3,605 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090914">
 <title>OLAKELLY DEEPS</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:Arial,sans-serif;color:white;background:linear-gradient(135deg,#090914,#17102d,#101b35)}
+body{margin:0;background:#090914;color:#f4f2ff;font-family:Arial,sans-serif}
 button,input,textarea,select{font:inherit}
-button{border:0;border-radius:10px;padding:12px 16px;background:linear-gradient(120deg,#8b5cf6,#ec4899);color:white;font-weight:bold;cursor:pointer}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:#865cff;color:white;font-weight:bold}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,textarea,select{width:100%;padding:13px;border:1px solid #39334e;border-radius:10px;background:#11101e;color:white;margin:7px 0 14px}
-textarea{min-height:120px;resize:vertical}
-label{font-size:13px;color:#c9c3db}
-header{padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ffffff18}
-.brand{font-size:21px;font-weight:900;letter-spacing:1px;color:#d8a3ff}
-small{color:#aaa}
-main{max-width:1100px;margin:auto;padding:22px}
-.panel{background:#171526;border:1px solid #ffffff17;border-radius:18px;padding:20px;margin:18px 0}
-.login{max-width:420px;margin:65px auto;text-align:center}
-h1{font-size:27px}
-h2{font-size:20px}
-p{color:#bcb7cc;line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
-.feature{padding:20px;border-radius:15px;min-height:145px;background:linear-gradient(140deg,#292044,#17253b);border:1px solid #ffffff18}
-.feature h3{margin:8px 0}
-.feature button{margin-top:8px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #34314d;border-radius:10px;background:#151426;color:white}
+textarea{min-height:110px;resize:vertical}
+label{font-size:13px;color:#c7c2df}
+h1,h2,h3{margin-top:0}
+small,.muted{color:#aaa5c4}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px;border-bottom:1px solid #29263d}
+header strong{color:#bca5ff;letter-spacing:1px}
+main{max-width:1000px;margin:auto;padding:20px}
+.panel{background:#121120;border:1px solid #29263d;border-radius:16px;padding:20px;margin:16px 0}
+.center{max-width:440px;margin:9vh auto;padding:22px}
 .hidden{display:none!important}
-.message{margin:12px 0;color:#fda4af;font-size:14px}
-.success{color:#86efac}
-.user-card{background:#100f1d;border:1px solid #ffffff19;padding:16px;border-radius:13px;margin:12px 0}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.actions button{font-size:12px;padding:10px}
-.danger{background:#b91c1c}
-.secondary{background:#37304b}
-.permission-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:15px 0}
-.permission{display:flex;gap:9px;align-items:center;padding:10px;border-radius:9px;background:#211d32}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.tile{background:#19172a;border:1px solid #34304e;border-radius:14px;padding:20px;text-align:left;min-height:110px}
+.tile strong{display:block;margin-bottom:9px;color:#c9b5ff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions button{flex:1;min-width:100px}
+.notice{padding:12px;border-radius:10px;background:#201d34;margin:12px 0;color:#d8d0ff}
+.error{color:#ff9caa}
+.success{color:#9ff0bd}
+img.preview{width:100%;max-height:650px;object-fit:contain;background:#08080e;border-radius:12px;margin-top:14px}
+.user-card{padding:15px;background:#19172a;border:1px solid #34304e;border-radius:12px;margin:12px 0}
+.permission{display:flex;align-items:center;gap:9px;margin:9px 0}
 .permission input{width:auto;margin:0}
-hr{border:0;border-top:1px solid #ffffff18;margin:20px 0}
-footer{text-align:center;padding:25px;color:#777;font-size:12px}
-.studio-tool{background:#100f1d;border:1px solid #ffffff18;padding:18px;border-radius:14px;margin-top:18px}
-.image-preview{width:100%;max-width:700px;display:block;margin:18px auto;border-radius:14px;border:1px solid #ffffff25}
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:20px}
-.gallery-item{background:#100f1d;padding:10px;border-radius:12px}
-.gallery-item img{width:100%;border-radius:9px;display:block}
-.status-line{padding:12px;background:#211d32;border-radius:10px;margin-top:12px;color:#d8c5ff}
-.two-column{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:600px){main{padding:12px}.panel{padding:15px}.two-column{grid-template-columns:1fr}header{padding:14px}}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 </style>
 </head>
 <body>
 
 <header>
- <div>
-  <div class="brand">OLAKELLY DEEPS</div>
-  <small>Private AI & Virtual Communication Platform</small>
- </div>
- <button id="logoutBtn" class="secondary hidden">Log out</button>
+<strong>OLAKELLY DEEPS</strong>
+<button id="logoutBtn" class="hidden" onclick="logout()">Log out</button>
 </header>
 
-<main>
-
-<section id="loginScreen" class="panel login">
- <div style="font-size:45px">✦</div>
- <h1>Welcome Back</h1>
- <p>Sign in to your private OLAKELLY DEEPS account.</p>
- <form id="loginForm">
-  <label for="username">Username</label>
-  <input id="username" autocomplete="username" required placeholder="Enter username">
-  <label for="password">Password</label>
-  <input id="password" type="password" autocomplete="current-password" required placeholder="Enter password">
-  <button type="submit" style="width:100%">Sign In</button>
- </form>
- <div id="loginMessage" class="message"></div>
- <p><small>Private access only. Contact your administrator for an account.</small></p>
+<section id="loginScreen" class="center">
+<div class="panel">
+<h1>Welcome back ✨</h1>
+<p class="muted">Private AI & Virtual Communication Platform</p>
+<form id="loginForm">
+<label>Username</label>
+<input id="loginUsername" autocomplete="username" required>
+<label>Password</label>
+<input id="loginPassword" type="password" autocomplete="current-password" required>
+<button style="width:100%" type="submit">Sign in</button>
+</form>
+<p id="loginMessage" class="error"></p>
+</div>
 </section>
 
-<section id="dashboard" class="hidden">
- <div class="panel">
-  <h1>Welcome to your workspace ✨</h1>
-  <p id="welcomeText"></p>
- </div>
- <h2>Your Studios</h2>
- <div id="featureGrid" class="grid"></div>
-
- <section id="adminPanel" class="hidden">
-  <hr>
-  <div class="panel">
-   <h2>⚙️ Super Admin Dashboard</h2>
-   <p>Create accounts and manage access.</p>
-   <h3>Create New Account</h3>
-   <form id="createUserForm">
-    <label for="newUsername">New username</label>
-    <input id="newUsername" required placeholder="Enter username">
-    <label for="newPassword">Password (minimum 12 characters)</label>
-    <input id="newPassword" type="password" required minlength="12" placeholder="At least 12 characters">
-    <button type="submit">Create Account</button>
-   </form>
-   <div id="createMessage" class="message"></div>
-  </div>
-  <div class="panel">
-   <h2>👥 Account Management</h2>
-   <div id="usersList">Loading accounts...</div>
-  </div>
- </section>
+<main id="appScreen" class="hidden">
+<section id="dashboard">
+<h2>Welcome to your workspace ✨</h2>
+<p class="muted" id="welcomeText"></p>
+<div class="grid" id="featureGrid"></div>
+<div id="adminEntry" class="hidden panel">
+<h3>Administration</h3>
+<p class="muted">Manage accounts and feature permissions.</p>
+<button onclick="openAdmin()">Open Admin Dashboard</button>
+</div>
 </section>
 
 <section id="studioScreen" class="hidden">
- <div class="panel">
-  <button id="backBtn" class="secondary">← Back to Dashboard</button>
-  <h1 id="studioTitle">Studio</h1>
-  <p id="studioDescription"></p>
+<div class="row">
+<button onclick="showDashboard()" style="flex:0 0 auto">← Back</button>
+<h2 id="studioTitle">Studio</h2>
+</div>
 
-  <section id="imageStudio" class="studio-tool hidden">
-   <h2>🎨 AI Image Generator</h2>
-   <p>Turn your imagination into AI-generated images.</p>
+<div id="imageStudio" class="hidden">
+<div class="panel">
+<h3>🎨 AI Image Studio</h3>
+<p class="muted">Describe the image you want to create.</p>
+<label>Image prompt</label>
+<textarea id="imagePrompt" maxlength="2000" placeholder="Describe your image in detail..." required></textarea>
+<div class="notice" id="usageText">Daily images remaining: 10/10</div>
+<button id="generateBtn" onclick="generateImage()" style="width:100%">Generate Image</button>
+<p id="imageMessage" class="muted"></p>
+<div id="imageResult" class="hidden">
+<img id="generatedImage" class="preview" alt="Generated image">
+<div class="actions">
+<button onclick="downloadImage()">Download Image</button>
+<button onclick="newImage()">Create Another</button>
+</div>
+</div>
+</div>
+<div class="panel">
+<h3>Recent images</h3>
+<div id="imageGallery" class="gallery"></div>
+<p id="galleryEmpty" class="muted">Your generated images will appear here during this session.</p>
+</div>
+</div>
 
-   <label for="imagePrompt">Describe the image you want</label>
-   <textarea id="imagePrompt" maxlength="1000" placeholder="Example: A beautiful futuristic African city at sunset, cinematic lighting, ultra detailed, realistic photography..."></textarea>
-
-   <div class="two-column">
-    <div>
-     <label for="imageSize">Image format</label>
-     <select id="imageSize">
-      <option value="square">Square</option>
-      <option value="portrait">Portrait</option>
-      <option value="landscape">Landscape</option>
-      <option value="portrait_tall">Tall Portrait</option>
-     </select>
-    </div>
-   </div>
-
-   <button id="generateImageBtn" style="width:100%">✨ Generate Image</button>
-   <div id="imageStatus" class="status-line hidden" aria-live="polite"></div>
-   <div id="imageResult"></div>
-
-   <hr>
-   <h3>Recent Images</h3>
-   <div id="imageGallery" class="gallery"></div>
-   <p><small>Generated images appear here during this browser session. Permanent cloud storage will be added separately.</small></p>
-  </section>
-
-  <section id="otherStudio" class="feature">
-   <h3>Workspace</h3>
-   <p>This studio is ready for its AI tools and processing integration.</p>
-   <p>Its AI service will be connected separately.</p>
-  </section>
- </div>
+<div id="placeholderStudio" class="panel hidden">
+<h3 id="placeholderTitle"></h3>
+<p class="muted">This studio is ready for its tools and processing integration.</p>
+<p class="muted">This feature will be added in a later development stage.</p>
+</div>
 </section>
 
+<section id="adminScreen" class="hidden">
+<div class="row">
+<button onclick="showDashboard()" style="flex:0 0 auto">← Back</button>
+<h2>Admin Dashboard</h2>
+</div>
+
+<div class="panel">
+<h3>Create account</h3>
+<form id="createUserForm">
+<label>Username</label>
+<input id="newUsername" required minlength="2" autocomplete="off">
+<label>Temporary password (minimum 12 characters)</label>
+<input id="newPassword" type="password" required minlength="12" autocomplete="new-password">
+<button type="submit">Create account</button>
+</form>
+<p id="createMessage"></p>
+</div>
+
+<div class="panel">
+<h3>Manage accounts</h3>
+<button onclick="loadUsers()">Refresh accounts</button>
+<div id="usersList"></div>
+</div>
+</section>
 </main>
-<footer>OLAKELLY DEEPS · Private Creative Platform</footer>
 
 <script>
-"use strict";
-
-const FEATURES=[
- {id:"ai_image_studio",name:"AI Image Studio",icon:"🎨",description:"Create and manage AI images."},
- {id:"ai_video_studio",name:"AI Video Studio",icon:"🎬",description:"Create short AI videos."},
- {id:"animation_studio",name:"Animation Studio",icon:"✨",description:"Bring characters and images to life."},
- {id:"live_avatar",name:"Live Avatar",icon:"📹",description:"Explore live avatar tools."},
- {id:"my_projects",name:"My Projects",icon:"📁",description:"Access your saved projects."}
+const FEATURES = [
+  ["ai_image_studio","🎨 AI Image Studio"],
+  ["ai_video_studio","🎬 AI Video Studio"],
+  ["animation_studio","✨ Animation Studio"],
+  ["live_avatar","👤 Live Avatar"],
+  ["my_projects","📁 My Projects"]
 ];
 
-const $=id=>document.getElementById(id);
-let currentUser=null;
-let currentPermissions=[];
-let activeStudio=null;
-let imageHistory=[];
+let currentUser = null;
+let currentImage = "";
+let galleryImages = [];
 
 function getDeviceId(){
- let id=localStorage.getItem("olakelly_deeps_device_id");
- if(!id){
-  id=window.crypto&&crypto.randomUUID
-   ?crypto.randomUUID()
-   :"deeps-"+Date.now()+"-"+Math.random().toString(36).slice(2);
-  localStorage.setItem("olakelly_deeps_device_id",id);
- }
- return id;
+  let id = localStorage.getItem("olakelly_device_id");
+  if(!id){
+    id = (crypto.randomUUID ? crypto.randomUUID() :
+      "device-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+    localStorage.setItem("olakelly_device_id",id);
+  }
+  return id;
 }
 
 async function api(path,options={}){
- const response=await fetch(path,{
-  credentials:"include",
-  ...options,
-  headers:{
-   ...(options.body?{"Content-Type":"application/json"}:{}),
-   ...(options.headers||{})
+  const headers = {...(options.headers || {})};
+  if(options.body && !headers["Content-Type"])
+    headers["Content-Type"] = "application/json";
+
+  const response = await fetch(path,{
+    ...options,
+    headers,
+    credentials:"include"
+  });
+
+  const text = await response.text();
+  let data = {};
+  try{data = text ? JSON.parse(text) : {}}
+  catch{data = {message:text}}
+
+  if(!response.ok){
+    throw new Error(data.error || data.message || "Request failed ("+response.status+")");
   }
- });
- let data={};
- try{data=await response.json()}catch(e){}
- if(!response.ok)throw new Error(data.error||"Request failed. Please try again.");
- return data;
+  return data;
 }
 
-function message(id,text,success=false){
- $(id).textContent=text;
- $(id).className=success?"message success":"message";
+function message(id,text,type=""){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.textContent=text;
+  el.className=type;
+}
+
+function hideAll(){
+  ["loginScreen","appScreen","dashboard","studioScreen","imageStudio",
+   "placeholderStudio","adminScreen"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.classList.add("hidden");
+  });
 }
 
 function showLogin(){
- $("loginScreen").classList.remove("hidden");
- $("dashboard").classList.add("hidden");
- $("studioScreen").classList.add("hidden");
- $("logoutBtn").classList.add("hidden");
+  hideAll();
+  document.getElementById("loginScreen").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.add("hidden");
 }
 
-function showDashboard(user,permissions=[]){
- currentUser=user;
- currentPermissions=permissions||[];
- activeStudio=null;
- $("loginScreen").classList.add("hidden");
- $("studioScreen").classList.add("hidden");
- $("dashboard").classList.remove("hidden");
- $("logoutBtn").classList.remove("hidden");
- $("welcomeText").textContent="Signed in as "+user.username+" · "+(user.role==="admin"?"Super Admin":"Member");
- renderFeatures();
- if(user.role==="admin"){
-  $("adminPanel").classList.remove("hidden");
-  loadUsers();
- }else{
-  $("adminPanel").classList.add("hidden");
- }
+function showDashboard(){
+  document.getElementById("studioScreen").classList.add("hidden");
+  document.getElementById("adminScreen").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
 }
 
-function allowed(feature){
- if(!currentUser)return false;
- if(currentUser.role==="admin")return true;
- return currentPermissions.some(p=>p.feature===feature&&Number(p.enabled)===1);
+function featureAllowed(feature){
+  if(!currentUser)return false;
+  if(currentUser.role==="admin")return true;
+  const permissions=currentUser.permissions || [];
+  if(Array.isArray(permissions)){
+    return permissions.some(p=>
+      typeof p==="string" ? p===feature :
+      p.feature===feature && (p.enabled===1 || p.enabled===true)
+    );
+  }
+  return permissions[feature]===true || permissions[feature]===1;
 }
 
-function openStudio(feature){
- if(!allowed(feature.id)){
-  alert("You do not have permission to access this studio.");
-  return;
- }
- activeStudio=feature.id;
- $("dashboard").classList.add("hidden");
- $("studioScreen").classList.remove("hidden");
- $("studioTitle").textContent=feature.icon+" "+feature.name;
- $("studioDescription").textContent=feature.description;
+function renderDashboard(){
+  document.getElementById("welcomeText").textContent =
+    "Signed in as "+(currentUser.username || "User");
 
- const isImage=feature.id==="ai_image_studio";
- $("imageStudio").classList.toggle("hidden",!isImage);
- $("otherStudio").classList.toggle("hidden",isImage);
+  const grid=document.getElementById("featureGrid");
+  grid.innerHTML="";
 
- if(isImage){
-  $("imageStatus").classList.add("hidden");
- }
+  FEATURES.forEach(([key,name])=>{
+    if(!featureAllowed(key))return;
+    const button=document.createElement("button");
+    button.className="tile";
+    button.innerHTML="<strong>"+name+"</strong><span class='muted'>Open workspace</span>";
+    button.onclick=()=>openStudio(key,name);
+    grid.appendChild(button);
+  });
+
+  document.getElementById("adminEntry").classList.toggle(
+    "hidden",currentUser.role!=="admin"
+  );
 }
 
-function renderFeatures(){
- const grid=$("featureGrid");
- grid.innerHTML="";
- FEATURES.forEach(feature=>{
-  if(!allowed(feature.id))return;
-  const card=document.createElement("div");
-  card.className="feature";
-  const heading=document.createElement("h3");
-  heading.textContent=feature.icon+" "+feature.name;
-  const desc=document.createElement("p");
-  desc.textContent=feature.description;
-  const btn=document.createElement("button");
-  btn.textContent="Open Studio";
-  btn.addEventListener("click",()=>openStudio(feature));
-  card.append(heading,desc,btn);
-  grid.appendChild(card);
- });
- if(!grid.children.length){
-  const empty=document.createElement("div");
-  empty.className="panel";
-  empty.textContent="No studios have been assigned to this account yet. Contact your administrator.";
-  grid.appendChild(empty);
- }
+async function login(username,password){
+  const data=await api("/api/login",{
+    method:"POST",
+    body:JSON.stringify({
+      username,
+      password,
+      deviceId:getDeviceId()
+    })
+  });
+  currentUser=data.user || data;
+  await refreshMe();
 }
 
-$("backBtn").addEventListener("click",()=>{
- $("studioScreen").classList.add("hidden");
- $("dashboard").classList.remove("hidden");
- activeStudio=null;
+async function refreshMe(){
+  const data=await api("/api/me");
+  currentUser=data.user || data;
+  hideAll();
+  document.getElementById("appScreen").classList.remove("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+  renderDashboard();
+}
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=e.submitter;
+  button.disabled=true;
+  message("loginMessage","Signing in...");
+  try{
+    await login(
+      document.getElementById("loginUsername").value.trim(),
+      document.getElementById("loginPassword").value
+    );
+    document.getElementById("loginPassword").value="";
+    message("loginMessage","");
+  }catch(err){
+    message("loginMessage",err.message,"error");
+  }finally{button.disabled=false}
 });
 
-$("loginForm").addEventListener("submit",async event=>{
- event.preventDefault();
- message("loginMessage","Signing in...");
- try{
-  await api("/api/login",{
-   method:"POST",
-   body:JSON.stringify({
-    username:$("username").value.trim(),
-    password:$("password").value,
-    deviceId:getDeviceId()
-   })
-  });
-  const me=await api("/api/me");
-  $("password").value="";
-  showDashboard(me.user,me.permissions||[]);
- }catch(error){
-  message("loginMessage",error.message);
- }
-});
-
-$("logoutBtn").addEventListener("click",async()=>{
- try{await api("/api/logout",{method:"POST"})}catch(e){}
- currentUser=null;
- currentPermissions=[];
- imageHistory=[];
- $("imageGallery").innerHTML="";
- $("imageResult").innerHTML="";
- showLogin();
-});
-
-$("createUserForm").addEventListener("submit",async event=>{
- event.preventDefault();
- message("createMessage","Creating account...");
- try{
-  await api("/api/admin/users",{
-   method:"POST",
-   body:JSON.stringify({
-    username:$("newUsername").value.trim(),
-    password:$("newPassword").value
-   })
-  });
-  message("createMessage","Account created successfully.",true);
-  $("createUserForm").reset();
-  await loadUsers();
- }catch(error){
-  message("createMessage",error.message);
- }
-});
-
-async function loadUsers(){
- const list=$("usersList");
- list.textContent="Loading accounts...";
- try{
-  const result=await api("/api/admin/users");
-  list.innerHTML="";
-  const users=result.users||[];
-  if(!users.length){list.textContent="No member accounts created.";return;}
-
-  users.forEach(user=>{
-   const card=document.createElement("div");
-   card.className="user-card";
-   const heading=document.createElement("h3");
-   heading.textContent=user.username;
-   const info=document.createElement("p");
-   info.textContent="Role: "+user.role+" · Status: "+user.status;
-   card.append(heading,info);
-
-   const permissionsTitle=document.createElement("strong");
-   permissionsTitle.textContent="Set studio permissions";
-   card.appendChild(permissionsTitle);
-
-   const permissions=document.createElement("div");
-   permissions.className="permission-list";
-   const checks={};
-
-   FEATURES.forEach(feature=>{
-    const label=document.createElement("label");
-    label.className="permission";
-    const check=document.createElement("input");
-    check.type="checkbox";
-    const name=document.createElement("span");
-    name.textContent=feature.name;
-    label.append(check,name);
-    permissions.appendChild(label);
-    checks[feature.id]=check;
-   });
-   card.appendChild(permissions);
-
-   const note=document.createElement("p");
-   note.textContent="Select the features to allow, then save permissions.";
-   card.appendChild(note);
-
-   const actions=document.createElement("div");
-   actions.className="actions";
-
-   const save=document.createElement("button");
-   save.textContent="Save Permissions";
-   save.addEventListener("click",async()=>{
-    try{
-     const values=FEATURES.map(f=>({feature:f.id,enabled:checks[f.id].checked}));
-     await api("/api/admin/users/"+encodeURIComponent(user.id)+"/permissions",{
-      method:"POST",body:JSON.stringify({permissions:values})
-     });
-     alert("Permissions saved.");
-    }catch(error){alert(error.message)}
-   });
-
-   const status=document.createElement("button");
-   status.className="secondary";
-   status.textContent=user.status==="active"?"Suspend Account":"Activate Account";
-   status.addEventListener("click",()=>changeStatus(user));
-
-   const release=document.createElement("button");
-   release.className="secondary";
-   release.textContent="Release Device";
-   release.addEventListener("click",()=>releaseDevice(user));
-
-   const reset=document.createElement("button");
-   reset.className="secondary";
-   reset.textContent="Reset Password";
-   reset.addEventListener("click",()=>resetPassword(user));
-
-   const remove=document.createElement("button");
-   remove.className="danger";
-   remove.textContent="Delete Account";
-   remove.addEventListener("click",()=>deleteUser(user));
-
-   actions.append(save,status,release,reset,remove);
-   card.appendChild(actions);
-   list.appendChild(card);
-  });
- }catch(error){list.textContent=error.message}
+async function logout(){
+  try{await api("/api/logout",{method:"POST"})}catch(e){}
+  currentUser=null;
+  currentImage="";
+  galleryImages=[];
+  showLogin();
 }
 
-async function changeStatus(user){
- const next=user.status==="active"?"suspended":"active";
- if(!confirm((next==="active"?"Activate ":"Suspend ")+user.username+"?"))return;
- try{
-  await api("/api/admin/users/"+encodeURIComponent(user.id)+"/status",{
-   method:"PATCH",body:JSON.stringify({status:next})
-  });
-  await loadUsers();
- }catch(error){alert(error.message)}
+function openStudio(feature,name){
+  if(!featureAllowed(feature)){
+    alert("You do not have permission to use this feature.");
+    return;
+  }
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("adminScreen").classList.add("hidden");
+  document.getElementById("studioScreen").classList.remove("hidden");
+  document.getElementById("studioTitle").textContent=name;
+
+  const isImage=feature==="ai_image_studio";
+  document.getElementById("imageStudio").classList.toggle("hidden",!isImage);
+  document.getElementById("placeholderStudio").classList.toggle("hidden",isImage);
+  document.getElementById("placeholderTitle").textContent=name;
 }
 
-async function releaseDevice(user){
- if(!confirm("Release the device registered to "+user.username+"?"))return;
- try{
-  await api("/api/admin/users/"+encodeURIComponent(user.id)+"/release-device",{method:"POST"});
-  alert("Device released.");
- }catch(error){alert(error.message)}
-}
-
-async function resetPassword(user){
- const password=prompt("Enter a new password of at least 12 characters:");
- if(password===null)return;
- if(password.length<12){alert("Password must be at least 12 characters.");return}
- try{
-  await api("/api/admin/users/"+encodeURIComponent(user.id)+"/reset-password",{
-   method:"POST",body:JSON.stringify({password})
-  });
-  alert("Password reset successfully.");
- }catch(error){alert(error.message)}
-}
-
-async function deleteUser(user){
- if(!confirm("Permanently delete "+user.username+" and their saved data?"))return;
- try{
-  await api("/api/admin/users/"+encodeURIComponent(user.id),{method:"DELETE"});
-  await loadUsers();
- }catch(error){alert(error.message)}
-}
-
-/* AI IMAGE STUDIO */
-
-function setImageStatus(text,success=false){
- const box=$("imageStatus");
- box.textContent=text;
- box.classList.remove("hidden");
- box.style.color=success?"#86efac":"#d8c5ff";
+function updateUsage(usage){
+  if(!usage)return;
+  const limit=Number(usage.dailyLimit ?? 10);
+  const used=Number(usage.used ?? 0);
+  const remaining=Number(usage.remaining ?? Math.max(0,limit-used));
+  document.getElementById("usageText").textContent =
+    "Daily images remaining: "+remaining+"/"+limit+" ("+used+" used)";
 }
 
 function extractImageUrl(data){
- if(!data)return null;
- if(typeof data==="string"&&/^https?:\/\//i.test(data))return data;
-
- const candidates=[
-  data.imageUrl,
-  data.image_url,
-  data.url,
-  data.image?.url,
-  data.result?.imageUrl,
-  data.result?.image_url,
-  data.result?.url,
-  data.result?.images?.[0]?.url,
-  data.images?.[0]?.url,
-  data.data?.images?.[0]?.url,
-  data.data?.image?.url,
-  data.data?.url
- ];
- return candidates.find(value=>typeof value==="string"&&/^https?:\/\//i.test(value))||null;
-}
-
-function showGeneratedImage(url,prompt){
- $("imageResult").innerHTML="";
- const img=document.createElement("img");
- img.className="image-preview";
- img.alt="AI generated image";
- img.src=url;
- img.loading="lazy";
-
- const download=document.createElement("a");
- download.href=url;
- download.target="_blank";
- download.rel="noopener noreferrer";
- download.textContent="Open or save generated image";
- download.style.color="#d8a3ff";
- download.style.display="block";
- download.style.textAlign="center";
-
- $("imageResult").append(img,download);
-
- imageHistory.unshift({url,prompt});
- renderImageGallery();
-}
-
-function renderImageGallery(){
- const gallery=$("imageGallery");
- gallery.innerHTML="";
- imageHistory.forEach(item=>{
-  const card=document.createElement("div");
-  card.className="gallery-item";
-  const img=document.createElement("img");
-  img.src=item.url;
-  img.alt="Generated image";
-  img.loading="lazy";
-  const caption=document.createElement("p");
-  caption.textContent=item.prompt;
-  card.append(img,caption);
-  gallery.appendChild(card);
- });
-}
-
-async function waitForImage(requestId){
- const maxAttempts=80;
-
- for(let attempt=0;attempt<maxAttempts;attempt++){
-  await new Promise(resolve=>setTimeout(resolve,2500));
-
-  const result=await api("/api/image/status/"+encodeURIComponent(requestId));
-  const status=String(result.status||result.state||"").toLowerCase();
-
-  const imageUrl=extractImageUrl(result);
-  if(imageUrl){
-   return imageUrl;
+  if(typeof data.imageUrl==="string")return data.imageUrl;
+  if(typeof data.image==="string"){
+    return data.image.startsWith("data:") || data.image.startsWith("http")
+      ? data.image : "data:image/jpeg;base64,"+data.image;
   }
-
-  if(["failed","error","cancelled"].includes(status)){
-   throw new Error(result.error||result.message||"Image generation failed.");
-  }
-
-  if(["completed","complete","succeeded","success"].includes(status)){
-   throw new Error("Generation finished, but no image URL was returned.");
-  }
-
-  setImageStatus("Creating your image... Please wait. ("+(attempt+1)+")");
- }
-
- throw new Error("Image generation is taking longer than expected. Please try again.");
+  if(typeof data.url==="string")return data.url;
+  return "";
 }
 
-$("generateImageBtn").addEventListener("click",async()=>{
- if(!currentUser||!allowed("ai_image_studio")){
-  alert("You do not have permission to generate images.");
-  return;
- }
+function showGeneratedImage(url){
+  currentImage=url;
+  const img=document.getElementById("generatedImage");
+  img.src=url;
+  document.getElementById("imageResult").classList.remove("hidden");
 
- const prompt=$("imagePrompt").value.trim();
- const size=$("imageSize").value;
- const button=$("generateImageBtn");
+  galleryImages.unshift(url);
+  renderGallery();
+}
 
- if(prompt.length<3){
-  setImageStatus("Please enter a more detailed image description.");
-  return;
- }
-
- if(prompt.length>1000){
-  setImageStatus("Your prompt is too long. Maximum 1000 characters.");
-  return;
- }
-
- button.disabled=true;
- button.textContent="Generating...";
- $("imageResult").innerHTML="";
- setImageStatus("Sending your image request...");
-
- try{
-  const submitted=await api("/api/image/generate",{
-   method:"POST",
-   body:JSON.stringify({
-    prompt:prompt,
-    size:size,
-    imageSize:size
-   })
+function renderGallery(){
+  const gallery=document.getElementById("imageGallery");
+  gallery.innerHTML="";
+  document.getElementById("galleryEmpty").classList.toggle(
+    "hidden",galleryImages.length>0
+  );
+  galleryImages.forEach(url=>{
+    const img=document.createElement("img");
+    img.src=url;
+    img.alt="Generated image";
+    img.onclick=()=>showGalleryImage(url);
+    gallery.appendChild(img);
   });
+}
 
-  const requestId=submitted.requestId||submitted.request_id||submitted.id;
+function showGalleryImage(url){
+  currentImage=url;
+  document.getElementById("generatedImage").src=url;
+  document.getElementById("imageResult").classList.remove("hidden");
+}
 
-  const directUrl=extractImageUrl(submitted);
-  let imageUrl=directUrl;
-
-  if(!imageUrl){
-   if(!requestId){
-    throw new Error(submitted.error||"The image service did not return a request ID.");
-   }
-   setImageStatus("Your request has been accepted. Generating image...");
-   imageUrl=await waitForImage(requestId);
+async function generateImage(){
+  const prompt=document.getElementById("imagePrompt").value.trim();
+  if(!prompt){
+    message("imageMessage","Please enter an image description.","error");
+    return;
   }
 
-  showGeneratedImage(imageUrl,prompt);
-  setImageStatus("Your image has been generated successfully! ✨",true);
+  const button=document.getElementById("generateBtn");
+  button.disabled=true;
+  button.textContent="Generating...";
+  document.getElementById("imageResult").classList.add("hidden");
+  message("imageMessage","Creating your image. Please wait...");
 
- }catch(error){
-  setImageStatus(error.message||"Something went wrong.");
- }finally{
-  button.disabled=false;
-  button.textContent="✨ Generate Image";
- }
+  try{
+    const data=await api("/api/image/generate",{
+      method:"POST",
+      body:JSON.stringify({prompt})
+    });
+
+    updateUsage(data.usage);
+    const imageUrl=extractImageUrl(data);
+
+    if(!imageUrl){
+      throw new Error("The image service returned no image. Please try again.");
+    }
+
+    showGeneratedImage(imageUrl);
+    message("imageMessage","Your image is ready!","success");
+  }catch(err){
+    message("imageMessage",err.message,"error");
+  }finally{
+    button.disabled=false;
+    button.textContent="Generate Image";
+  }
+}
+
+function downloadImage(){
+  if(!currentImage)return;
+  const a=document.createElement("a");
+  a.href=currentImage;
+  a.download="olakelly-deeps-image.jpg";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function newImage(){
+  document.getElementById("imagePrompt").value="";
+  document.getElementById("imageResult").classList.add("hidden");
+  message("imageMessage","");
+  currentImage="";
+}
+
+function openAdmin(){
+  if(!currentUser || currentUser.role!=="admin")return;
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("studioScreen").classList.add("hidden");
+  document.getElementById("adminScreen").classList.remove("hidden");
+  loadUsers();
+}
+
+document.getElementById("createUserForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=e.submitter;
+  button.disabled=true;
+  message("createMessage","Creating account...");
+  try{
+    const result=await api("/api/admin/users",{
+      method:"POST",
+      body:JSON.stringify({
+        username:document.getElementById("newUsername").value.trim(),
+        password:document.getElementById("newPassword").value
+      })
+    });
+    message("createMessage",result.message || "Account created successfully.","success");
+    e.target.reset();
+    await loadUsers();
+  }catch(err){
+    message("createMessage",err.message,"error");
+  }finally{button.disabled=false}
 });
 
-async function checkSession(){
- try{
-  const me=await api("/api/me");
-  showDashboard(me.user,me.permissions||[]);
- }catch(error){
-  showLogin();
- }
+async function loadUsers(){
+  const container=document.getElementById("usersList");
+  container.innerHTML="<p class='muted'>Loading accounts...</p>";
+  try{
+    const data=await api("/api/admin/users");
+    const users=data.users || data;
+    container.innerHTML="";
+    if(!Array.isArray(users) || users.length===0){
+      container.textContent="No accounts found.";
+      return;
+    }
+    for(const user of users){
+      if(user.role==="admin")continue;
+      const card=document.createElement("div");
+      card.className="user-card";
+      const heading=document.createElement("h3");
+      heading.textContent=user.username;
+      const status=document.createElement("p");
+      status.className="muted";
+      status.textContent="Status: "+(user.status || "active")+
+        " · Device: "+(user.device_bound_at ? "Bound" : "Not bound");
+      card.append(heading,status);
+
+      const permissionTitle=document.createElement("p");
+      permissionTitle.textContent="Feature permissions";
+      card.append(permissionTitle);
+
+      const permissionArea=document.createElement("div");
+      permissionArea.innerHTML="<p class='muted'>Loading permissions...</p>";
+      card.append(permissionArea);
+
+      const actions=document.createElement("div");
+      actions.className="actions";
+      actions.append(
+        makeButton("Save permissions",()=>savePermissions(user.id,permissionArea)),
+        makeButton(user.status==="suspended"?"Activate":"Suspend",
+          ()=>changeStatus(user.id,user.status==="suspended"?"active":"suspended")),
+        makeButton("Release device",()=>releaseDevice(user.id)),
+        makeButton("Reset password",()=>resetPassword(user.id)),
+        makeButton("Delete account",()=>deleteUser(user.id))
+      );
+      card.append(actions);
+      container.append(card);
+      loadUserPermissions(user.id,permissionArea);
+    }
+  }catch(err){
+    container.innerHTML="<p class='error'></p>";
+    container.querySelector("p").textContent=err.message;
+  }
 }
 
-checkSession();
+function makeButton(label,action){
+  const button=document.createElement("button");
+  button.textContent=label;
+  button.onclick=action;
+  return button;
+}
+
+async function loadUserPermissions(userId,area){
+  try{
+    const data=await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions");
+    const saved=data.permissions || data;
+    const enabled=new Set();
+
+    if(Array.isArray(saved)){
+      saved.forEach(p=>{
+        if(typeof p==="string")enabled.add(p);
+        else if(p.enabled===1 || p.enabled===true)enabled.add(p.feature);
+      });
+    }else if(saved && typeof saved==="object"){
+      Object.entries(saved).forEach(([key,value])=>{
+        if(value===true || value===1)enabled.add(key);
+      });
+    }
+
+    area.innerHTML="";
+    FEATURES.forEach(([key,name])=>{
+      const label=document.createElement("label");
+      label.className="permission";
+      const checkbox=document.createElement("input");
+      checkbox.type="checkbox";
+      checkbox.value=key;
+      checkbox.checked=enabled.has(key);
+      label.append(checkbox,document.createTextNode(name));
+      area.append(label);
+    });
+  }catch(err){
+    area.textContent="Could not load permissions: "+err.message;
+  }
+}
+
+async function savePermissions(userId,area){
+  const permissions=[...area.querySelectorAll("input[type=checkbox]")].map(input=>({
+    feature:input.value,
+    enabled:input.checked
+  }));
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions",{
+      method:"POST",
+      body:JSON.stringify({permissions})
+    });
+    alert("Permissions saved successfully.");
+  }catch(err){alert(err.message)}
+}
+
+async function changeStatus(userId,status){
+  if(!confirm("Change this account status to "+status+"?"))return;
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId)+"/status",{
+      method:"PATCH",
+      body:JSON.stringify({status})
+    });
+    await loadUsers();
+  }catch(err){alert(err.message)}
+}
+
+async function releaseDevice(userId){
+  if(!confirm("Release this account's device lock?"))return;
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId)+"/release-device",{
+      method:"POST"
+    });
+    alert("Device released.");
+    await loadUsers();
+  }catch(err){alert(err.message)}
+}
+
+async function resetPassword(userId){
+  const password=prompt("Enter the new password (minimum 12 characters):");
+  if(password===null)return;
+  if(password.length<12){
+    alert("Password must be at least 12 characters.");
+    return;
+  }
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId)+"/reset-password",{
+      method:"POST",
+      body:JSON.stringify({password})
+    });
+    alert("Password reset successfully.");
+  }catch(err){alert(err.message)}
+}
+
+async function deleteUser(userId){
+  if(!confirm("Permanently delete this account and its associated data?"))return;
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId),{
+      method:"DELETE"
+    });
+    alert("Account deleted.");
+    await loadUsers();
+  }catch(err){alert(err.message)}
+}
+
+(async function start(){
+  try{
+    await refreshMe();
+  }catch(e){
+    showLogin();
+  }
+})();
 </script>
 </body>
 </html>

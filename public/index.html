@@ -107,6 +107,31 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
  flex-wrap:wrap;
 }
 .camera-buttons button{flex:1;min-width:120px}
+ .avatar-preview-stage{
+  position:relative;
+  width:100%;
+  min-height:280px;
+  background:#08080e;
+  border:1px solid #34304e;
+  border-radius:14px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+
+#avatarPreviewImage{
+  display:none;
+  width:100%;
+  max-height:380px;
+  object-fit:contain;
+  transition:transform .25s ease;
+  transform-origin:center center;
+}
+
+#avatarPreviewEmoji{
+  font-size:100px;
+}
 @media(max-width:500px){
  main{padding:12px}
  .panel{padding:15px}
@@ -284,7 +309,34 @@ Camera is currently stopped.
 <button id="startCameraBtn" onclick="startCamera()">Start Camera</button>
 <button id="stopCameraBtn" onclick="stopCamera()" disabled>Stop Camera</button>
 </div>
+<div class="panel" id="liveAvatarPreviewPanel">
+  <h3>🎭 My Live Reference Avatar</h3>
+  <p class="muted">2D movement preview — prototype</p>
 
+  <div class="avatar-preview-stage" id="avatarPreviewStage">
+    <img id="avatarPreviewImage" alt="Your selected reference avatar">
+    <div id="avatarPreviewEmoji">👤</div>
+  </div>
+
+  <div class="tracking-grid">
+    <div class="tracking-card">
+      <strong>Avatar head movement</strong>
+      <div class="tracking-value" id="avatarHeadMovement">Waiting</div>
+    </div>
+    <div class="tracking-card">
+      <strong>Mouth indicator</strong>
+      <div class="tracking-value" id="avatarMouthMovement">Waiting</div>
+    </div>
+    <div class="tracking-card">
+      <strong>Eye indicator</strong>
+      <div class="tracking-value" id="avatarEyeMovement">Waiting</div>
+    </div>
+  </div>
+
+  <p class="muted" id="avatarPreviewMessage">
+    Save a reference character to see its preview here.
+  </p>
+</div>
 <div class="tracking-grid">
 <div class="tracking-card">
 <strong>Face detection</strong>
@@ -911,6 +963,24 @@ function loadIdentityStudio(){
 function renderSavedIdentity(){
   const area=document.getElementById("savedIdentity");
   area.innerHTML="";
+ const previewImage = document.getElementById("avatarPreviewImage");
+const previewEmoji = document.getElementById("avatarPreviewEmoji");
+
+if(savedIdentity?.avatar?.type==="custom" && savedIdentity.avatar.image){
+  previewImage.src=savedIdentity.avatar.image;
+  previewImage.style.display="block";
+  previewEmoji.style.display="none";
+  document.getElementById("avatarPreviewMessage").textContent =
+    "Your saved reference photo is ready for movement tracking.";
+}else{
+  previewImage.removeAttribute("src");
+  previewImage.style.display="none";
+  previewEmoji.style.display="block";
+  previewEmoji.textContent=savedIdentity?.avatar?.emoji || "👤";
+  document.getElementById("avatarPreviewMessage").textContent =
+    savedIdentity ? "Sample avatar selected. Upload a photo for a photo preview." :
+    "Save a reference character to see its preview here.";
+}
 
   if(!savedIdentity){
     area.innerHTML="<p class='muted'>You have not saved a character yet.</p>";
@@ -1153,16 +1223,64 @@ function updateFaceReadings(landmarks,blendshapes){
   document.getElementById("faceStatus").textContent="Detected";
 
   const nose=landmarks[1] || landmarks[4];
-
   let direction="Centre";
+  let tilt=0;
+  let shiftX=0;
+  let shiftY=0;
 
   if(nose){
-    if(nose.x<0.43)direction="Left";
-    else if(nose.x>0.57)direction="Right";
+    if(nose.x<0.43){
+      direction="Left";
+      tilt=-12;
+      shiftX=-12;
+    }else if(nose.x>0.57){
+      direction="Right";
+      tilt=12;
+      shiftX=12;
+    }
 
-    if(nose.y<0.38)direction+=" / Up";
-    else if(nose.y>0.62)direction+=" / Down";
+    if(nose.y<0.38){
+      direction+=" / Up";
+      shiftY=-8;
+    }else if(nose.y>0.62){
+      direction+=" / Down";
+      shiftY=8;
+    }
   }
+
+  document.getElementById("headStatus").textContent=direction;
+  document.getElementById("avatarHeadMovement").textContent=direction;
+
+  const categories=blendshapes?.[0]?.categories || [];
+
+  const mouthOpen=categories.find(item=>item.categoryName==="jawOpen");
+  const leftBlink=categories.find(item=>item.categoryName==="eyeBlinkLeft");
+  const rightBlink=categories.find(item=>item.categoryName==="eyeBlinkRight");
+
+  const mouthIsOpen=mouthOpen && mouthOpen.score>0.35;
+  const eyesBlinking=
+    (leftBlink && leftBlink.score>0.45) ||
+    (rightBlink && rightBlink.score>0.45);
+
+  document.getElementById("mouthStatus").textContent=
+    mouthIsOpen ? "Open" : "Closed";
+
+  document.getElementById("eyeStatus").textContent=
+    eyesBlinking ? "Blink detected" : "Tracking";
+
+  document.getElementById("avatarMouthMovement").textContent=
+    mouthIsOpen ? "Open" : "Closed";
+
+  document.getElementById("avatarEyeMovement").textContent=
+    eyesBlinking ? "Blinking" : "Open";
+
+  const avatar=document.getElementById("avatarPreviewImage");
+
+  if(avatar && avatar.style.display==="block"){
+    avatar.style.transform=
+      `translate(${shiftX}px,${shiftY}px) rotate(${tilt}deg)`;
+  }
+   }
 
   document.getElementById("headStatus").textContent=direction;
 
@@ -1197,6 +1315,13 @@ function resetFaceReadings(){
   document.getElementById("headStatus").textContent="--";
   document.getElementById("mouthStatus").textContent="--";
   document.getElementById("eyeStatus").textContent="--";
+
+  document.getElementById("avatarHeadMovement").textContent="Waiting";
+  document.getElementById("avatarMouthMovement").textContent="Waiting";
+  document.getElementById("avatarEyeMovement").textContent="Waiting";
+
+  const avatar=document.getElementById("avatarPreviewImage");
+  if(avatar)avatar.style.transform="translate(0,0) rotate(0deg)";
 }
 
 function stopCamera(){

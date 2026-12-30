@@ -18,6 +18,7 @@ const FEATURES = [
 async function hash(value) {
   const bytes = new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
+
   return Array.from(new Uint8Array(digest))
     .map(b => b.toString(16).padStart(2, "0"))
     .join("");
@@ -47,11 +48,10 @@ async function passwordHash(password, salt = crypto.randomUUID()) {
 }
 
 async function checkPassword(password, stored) {
-  const [salt, expected] = (stored || "").split(".");
-  if (!salt || !expected) return false;
+  const [salt] = (stored || "").split(".");
+  if (!salt) return false;
 
-  const actual = await passwordHash(password, salt);
-  return actual === stored;
+  return (await passwordHash(password, salt)) === stored;
 }
 
 async function readBody(request) {
@@ -103,7 +103,8 @@ async function createSession(user, deviceHash, env) {
   const sid = randomId() + randomId();
 
   await env.DB.prepare(
-    `INSERT INTO sessions (id, user_id, device_key_hash, expires_at)
+    `INSERT INTO sessions
+     (id, user_id, device_key_hash, expires_at)
      VALUES (?, ?, ?, datetime('now', '+7 days'))`
   ).bind(sid, user.id, deviceHash).run();
 
@@ -126,7 +127,6 @@ async function handle(request, env) {
   const path = url.pathname;
   const method = request.method;
 
-  // Health check
   if (path === "/api/health" && method === "GET") {
     return json({
       status: "online",
@@ -167,7 +167,8 @@ async function handle(request, env) {
     const id = randomId();
 
     await env.DB.prepare(
-      `INSERT INTO users (id, username, password_hash, role, status)
+      `INSERT INTO users
+       (id, username, password_hash, role, status)
        VALUES (?, ?, ?, 'admin', 'active')`
     ).bind(
       id,
@@ -258,7 +259,7 @@ async function handle(request, env) {
     });
   }
 
-  // Current signed-in user
+  // Current user
   if (path === "/api/me" && method === "GET") {
     const user = await currentUser(request, env);
 
@@ -268,13 +269,10 @@ async function handle(request, env) {
 
     const permissions = await getPermissions(user.id, env);
 
-    return json({
-      user,
-      permissions
-    });
+    return json({ user, permissions });
   }
 
-  // Admin endpoints
+  // Admin routes
   if (path.startsWith("/api/admin/")) {
     const admin = await requireAdmin(request, env);
 
@@ -293,7 +291,7 @@ async function handle(request, env) {
       return json({ users: result.results || [] });
     }
 
-    // Create member account
+    // Create account
     if (path === "/api/admin/users" && method === "POST") {
       const body = await readBody(request);
 
@@ -321,7 +319,8 @@ async function handle(request, env) {
       const id = randomId();
 
       await env.DB.prepare(
-        `INSERT INTO users (id, username, password_hash, role, status)
+        `INSERT INTO users
+         (id, username, password_hash, role, status)
          VALUES (?, ?, ?, 'user', 'active')`
       ).bind(
         id,
@@ -352,14 +351,13 @@ async function handle(request, env) {
         return json({ error: "User account not found." }, 404);
       }
 
-      // Prevent changing or deleting the Super Admin account
       if (target.role === "admin") {
         return json({
           error: "This action cannot be performed on an admin account."
         }, 403);
       }
 
-      // Delete user and their saved data
+      // Delete account
       if (!action && method === "DELETE") {
         await env.DB.prepare(
           "DELETE FROM sessions WHERE user_id = ?"
@@ -380,7 +378,7 @@ async function handle(request, env) {
         return json({ success: true });
       }
 
-      // Suspend or activate user
+      // Suspend or activate
       if (action === "status" && method === "PATCH") {
         const body = await readBody(request);
 
@@ -401,7 +399,7 @@ async function handle(request, env) {
         return json({ success: true });
       }
 
-      // Release registered device
+      // Release device
       if (action === "release-device" && method === "POST") {
         await env.DB.prepare(
           `UPDATE users
@@ -416,7 +414,7 @@ async function handle(request, env) {
         return json({ success: true });
       }
 
-      // Reset member password
+      // Reset password
       if (action === "reset-password" && method === "POST") {
         const body = await readBody(request);
 
@@ -428,10 +426,7 @@ async function handle(request, env) {
 
         await env.DB.prepare(
           "UPDATE users SET password_hash = ? WHERE id = ?"
-        ).bind(
-          await passwordHash(body.password),
-          id
-        ).run();
+        ).bind(await passwordHash(body.password), id).run();
 
         await env.DB.prepare(
           "DELETE FROM sessions WHERE user_id = ?"
@@ -440,13 +435,13 @@ async function handle(request, env) {
         return json({ success: true });
       }
 
-      // Load member permissions
+      // Get permissions
       if (action === "permissions" && method === "GET") {
         const permissions = await getPermissions(id, env);
         return json({ permissions });
       }
 
-      // Save member permissions
+      // Save permissions
       if (action === "permissions" && method === "POST") {
         const body = await readBody(request);
 
@@ -471,8 +466,9 @@ async function handle(request, env) {
           submitted.set(item.feature, item.enabled);
         }
 
-        // Store all five feature settings, including disabled ones.
-        // Each record receives its required unique ID.
+        // IMPORTANT:
+        // permissions.id is INTEGER PRIMARY KEY AUTOINCREMENT.
+        // SQLite must generate this ID automatically.
         const statements = [
           env.DB.prepare(
             "DELETE FROM permissions WHERE user_id = ?"
@@ -482,10 +478,9 @@ async function handle(request, env) {
         for (const feature of FEATURES) {
           statements.push(
             env.DB.prepare(
-              `INSERT INTO permissions (id, user_id, feature, enabled)
-               VALUES (?, ?, ?, ?)`
+              `INSERT INTO permissions (user_id, feature, enabled)
+               VALUES (?, ?, ?)`
             ).bind(
-              randomId(),
               id,
               feature,
               submitted.get(feature) === true ? 1 : 0
@@ -493,7 +488,20 @@ async function handle(request, env) {
           );
         }
 
-        await env.DB.batch(statements);
+        try {
+          await env.DB.batch(statements);
+        } catch (error) {
+          console.error(
+            "PERMISSIONS SAVE ERROR:",
+            error.message,
+            error.stack
+          );
+
+          return json({
+            error: "Could not save permissions.",
+            details: error.message
+          }, 500);
+        }
 
         const saved = await getPermissions(id, env);
 
@@ -525,8 +533,10 @@ export default {
       return await handle(request, env);
     } catch (error) {
       console.error("OLAKELLY DEEPS ERROR:", error);
+
       return json({
-        error: "A server error occurred. Please try again."
+        error: "A server error occurred. Please try again.",
+        details: error.message
       }, 500);
     }
   }

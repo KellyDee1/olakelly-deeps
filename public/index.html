@@ -1465,6 +1465,154 @@ async function deleteUser(userId,username){
 $("backButton").addEventListener("click",showDashboard);
 $("logoutButton").addEventListener("click",logout);
 
+/* OLAKELLY DEEPS - LIVE AVATAR UPGRADE */
+(function () {
+  "use strict";
+
+  // Reuse the existing live_avatar permission.
+  const originalPermissionCheck = hasPermission;
+  hasPermission = function (feature) {
+    return originalPermissionCheck(
+      feature === "live_avatar_call" ? "live_avatar" : feature
+    );
+  };
+
+  // Add a separate Live Avatar dashboard tile.
+  const liveTile = document.createElement("button");
+  liveTile.className = "tile";
+  liveTile.dataset.feature = "live_avatar_call";
+  liveTile.innerHTML =
+    "<strong>Live Avatar</strong>" +
+    "<span>Open your real-time avatar workspace</span>";
+
+  $("featureGrid").appendChild(liveTile);
+  liveTile.addEventListener("click", function () {
+    openFeature("live_avatar_call");
+  });
+
+  // Add the new workspace without replacing existing content.
+  const liveStudio = $("liveAvatarStudio");
+  const livePanel = document.createElement("div");
+  livePanel.id = "liveAvatarWorkspace";
+  livePanel.className = "panel";
+  livePanel.innerHTML = `
+    <hr>
+    <h3>Live Avatar Workspace</h3>
+    <p>Use your saved identity alongside your live camera preview.</p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+      <div class="panel" style="text-align:center;margin:0">
+        <h3>Saved Identity</h3>
+        <div id="liveIdentityPhoto">
+          <p class="muted">No saved identity photo.</p>
+        </div>
+      </div>
+
+      <div class="panel" style="text-align:center;margin:0">
+        <h3>Live Camera</h3>
+        <video id="liveCameraVideo"
+          autoplay playsinline muted
+          style="width:100%;max-height:300px;object-fit:cover;border-radius:12px">
+        </video>
+        <p id="liveCameraStatus" class="message">
+          Camera is not running.
+        </p>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <button id="startLiveAvatar" class="success">
+        Start Live Preview
+      </button>
+      <button id="stopLiveAvatar" class="danger">
+        Stop Preview
+      </button>
+    </div>
+
+    <p class="muted">
+      Your camera preview and saved identity are shown locally.
+      This first version does not yet replace your face with an
+      AI-generated face or connect to external calling apps.
+    </p>
+  `;
+
+  liveStudio.insertBefore(livePanel, $("openIdentityFromLive"));
+
+  // Display the saved identity.
+  const originalRefreshLiveIdentity = refreshLiveIdentity;
+  refreshLiveIdentity = function () {
+    originalRefreshLiveIdentity();
+
+    const saved = loadIdentityData();
+    const holder = $("liveIdentityPhoto");
+    if (!holder) return;
+
+    holder.innerHTML = "";
+
+    if (saved && saved.photo) {
+      const img = document.createElement("img");
+      img.src = saved.photo;
+      img.alt = "Your saved AI identity";
+      img.style.cssText =
+        "width:150px;height:150px;object-fit:cover;border-radius:50%";
+      holder.appendChild(img);
+      $("liveIdentityStatus").textContent =
+        "Identity ready: " + (saved.name || "My identity");
+    } else {
+      holder.textContent =
+        saved ? (saved.avatar || "🧑") : "Save an identity first.";
+    }
+  };
+
+  // Reuse the existing camera permission and camera stream.
+  $("startLiveAvatar").addEventListener("click", async function () {
+    const button = $("startLiveAvatar");
+    const status = $("liveCameraStatus");
+    const preview = $("liveCameraVideo");
+
+    button.disabled = true;
+    status.textContent = "Starting camera...";
+
+    try {
+      await startCamera();
+
+      if (!cameraStream) {
+        throw new Error("Camera could not start. Check camera permission.");
+      }
+
+      preview.srcObject = cameraStream;
+      await preview.play();
+
+      status.textContent =
+        "Live camera preview is running. Face tracking is active where supported.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  // Stop the shared camera safely.
+  $("stopLiveAvatar").addEventListener("click", function () {
+    stopCamera();
+    $("liveCameraVideo").srcObject = null;
+    $("liveCameraStatus").textContent = "Camera stopped.";
+  });
+
+  // Keep the second preview in sync when the existing camera stops.
+  const originalStopCamera = stopCamera;
+  stopCamera = function () {
+    originalStopCamera();
+
+    const preview = $("liveCameraVideo");
+    if (preview) preview.srcObject = null;
+
+    const status = $("liveCameraStatus");
+    if (status) status.textContent = "Camera is not running.";
+  };
+
+})();
+
 /* START */
 checkSession();
 </script>

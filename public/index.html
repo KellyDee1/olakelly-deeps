@@ -40,6 +40,16 @@ img.preview{width:100%;max-height:650px;object-fit:contain;background:#08080e;bo
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
 hr{border:0;border-top:1px solid #302c45;margin:20px 0}
+.avatar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
+.avatar-option{background:#19172a;border:2px solid #34304e;border-radius:14px;padding:12px;text-align:center;cursor:pointer;color:white}
+.avatar-option.selected{border-color:#a78bfa;background:#292044}
+.avatar-art{height:125px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:65px;margin-bottom:10px;background:linear-gradient(145deg,#30204c,#17172d)}
+.avatar-option strong{display:block;margin:6px 0}
+.avatar-option small{display:block}
+.profile-preview{width:100%;max-height:340px;object-fit:contain;background:#090914;border-radius:12px;margin-top:10px}
+.file-label{display:block;padding:15px;border:1px dashed #7661ad;border-radius:12px;text-align:center;margin:12px 0;cursor:pointer}
+.checkline{display:flex;align-items:flex-start;gap:10px;margin:14px 0}
+.checkline input{width:auto;margin:2px 0}
 </style>
 </head>
 <body>
@@ -106,6 +116,81 @@ hr{border:0;border-top:1px solid #302c45;margin:20px 0}
 </div>
 </div>
 
+<div id="identityStudio" class="hidden">
+<div class="panel">
+<h3>👤 Reference Identity Studio</h3>
+<p class="muted">Choose a sample character or upload an authorized reference photograph.</p>
+<div class="notice">
+Your selected character will become the reference identity for future live-avatar development. Live animation and voice conversion are not connected yet.
+</div>
+
+<h3>1. Choose a ready-made avatar</h3>
+<div class="avatar-grid" id="avatarChoices"></div>
+
+<hr>
+
+<h3>2. Or upload a custom reference photo</h3>
+<p class="muted">Choose a clear photograph of yourself, a fictional character, or someone who has given permission.</p>
+<label class="file-label" for="avatarUpload">
+<icon-placeholder>📷</icon-placeholder>
+<br>Tap here to select a photograph
+</label>
+<input id="avatarUpload" type="file" accept="image/jpeg,image/png,image/webp">
+<p id="uploadMessage" class="muted"></p>
+
+<div id="customPreviewArea" class="hidden">
+<img id="customPreview" class="profile-preview" alt="Custom avatar preview">
+<div class="actions">
+<button onclick="selectCustomAvatar()">Use This Photograph</button>
+<button onclick="clearCustomAvatar()">Remove Photograph</button>
+</div>
+</div>
+</div>
+
+<div class="panel">
+<h3>3. Character settings</h3>
+<label for="characterName">Character name</label>
+<input id="characterName" maxlength="40" placeholder="e.g. My Virtual Character">
+
+<label for="voiceGender">Voice type</label>
+<select id="voiceGender">
+<option value="female">Female voice</option>
+<option value="male">Male voice</option>
+<option value="neutral">Neutral voice</option>
+</select>
+
+<label for="voiceAccent">Voice accent</label>
+<select id="voiceAccent">
+<option value="american">American English</option>
+<option value="british">British English</option>
+<option value="neutral">International English</option>
+</select>
+
+<label for="voiceStyle">Speaking style</label>
+<select id="voiceStyle">
+<option value="natural">Natural and conversational</option>
+<option value="calm">Calm and gentle</option>
+<option value="confident">Confident and clear</option>
+<option value="expressive">Expressive and energetic</option>
+</select>
+
+<label class="checkline">
+<input id="identityConsent" type="checkbox">
+<span>I confirm that I own this photograph or have permission to use the person's likeness. I will disclose synthetic identity use during calls.</span>
+</label>
+
+<button id="saveIdentityBtn" onclick="saveIdentity()" style="width:100%">Save Character Profile</button>
+<p id="identityMessage" class="muted"></p>
+</div>
+
+<div class="panel">
+<h3>My saved character</h3>
+<div id="savedIdentity">
+<p class="muted">You have not saved a character yet.</p>
+</div>
+</div>
+</div>
+
 <div id="placeholderStudio" class="panel hidden">
 <h3 id="placeholderTitle"></h3>
 <p class="muted">This studio is ready for its tools and processing integration.</p>
@@ -144,13 +229,23 @@ const FEATURES = [
   ["ai_image_studio","🎨 AI Image Studio"],
   ["ai_video_studio","🎬 AI Video Studio"],
   ["animation_studio","✨ Animation Studio"],
-  ["live_avatar","👤 Live Avatar"],
+  ["live_avatar","👤 Reference Identity Studio"],
   ["my_projects","📁 My Projects"]
+];
+
+const PRESET_AVATARS = [
+  {id:"sample_female_1",name:"American Woman 01",gender:"female",emoji:"👩🏻",description:"Sample female character"},
+  {id:"sample_female_2",name:"American Woman 02",gender:"female",emoji:"👩🏽",description:"Sample female character"},
+  {id:"sample_male_1",name:"American Man 01",gender:"male",emoji:"👨🏻",description:"Sample male character"},
+  {id:"sample_male_2",name:"American Man 02",gender:"male",emoji:"👨🏽",description:"Sample male character"}
 ];
 
 let currentUser = null;
 let currentImage = "";
 let galleryImages = [];
+let selectedAvatar = null;
+let pendingCustomImage = "";
+let savedIdentity = null;
 
 function getDeviceId(){
   let id = localStorage.getItem("olakelly_device_id");
@@ -193,7 +288,7 @@ function message(id,text,type=""){
 
 function hideAll(){
   ["loginScreen","appScreen","dashboard","studioScreen","imageStudio",
-   "placeholderStudio","adminScreen"].forEach(id=>{
+   "identityStudio","placeholderStudio","adminScreen"].forEach(id=>{
     const el=document.getElementById(id);
     if(el)el.classList.add("hidden");
   });
@@ -290,6 +385,8 @@ async function logout(){
   currentUser=null;
   currentImage="";
   galleryImages=[];
+  selectedAvatar=null;
+  pendingCustomImage="";
   showLogin();
 }
 
@@ -304,9 +401,13 @@ function openStudio(feature,name){
   document.getElementById("studioTitle").textContent=name;
 
   const isImage=feature==="ai_image_studio";
+  const isIdentity=feature==="live_avatar";
   document.getElementById("imageStudio").classList.toggle("hidden",!isImage);
-  document.getElementById("placeholderStudio").classList.toggle("hidden",isImage);
+  document.getElementById("identityStudio").classList.toggle("hidden",!isIdentity);
+  document.getElementById("placeholderStudio").classList.toggle("hidden",isImage || isIdentity);
   document.getElementById("placeholderTitle").textContent=name;
+
+  if(isIdentity)loadIdentityStudio();
 }
 
 function updateUsage(usage){
@@ -330,10 +431,8 @@ function extractImageUrl(data){
 
 function showGeneratedImage(url){
   currentImage=url;
-  const img=document.getElementById("generatedImage");
-  img.src=url;
+  document.getElementById("generatedImage").src=url;
   document.getElementById("imageResult").classList.remove("hidden");
-
   galleryImages.unshift(url);
   renderGallery();
 }
@@ -380,10 +479,7 @@ async function generateImage(){
 
     updateUsage(data.usage);
     const imageUrl=extractImageUrl(data);
-
-    if(!imageUrl){
-      throw new Error("The image service returned no image. Please try again.");
-    }
+    if(!imageUrl)throw new Error("The image service returned no image. Please try again.");
 
     showGeneratedImage(imageUrl);
     message("imageMessage","Your image is ready!","success");
@@ -411,6 +507,260 @@ function newImage(){
   message("imageMessage","");
   currentImage="";
 }
+
+/* REFERENCE IDENTITY STUDIO */
+
+function identityStorageKey(){
+  const identity=currentUser?.id || currentUser?.username || "default";
+  return "olakelly_identity_"+String(identity);
+}
+
+function renderAvatarChoices(){
+  const container=document.getElementById("avatarChoices");
+  container.innerHTML="";
+
+  PRESET_AVATARS.forEach(avatar=>{
+    const card=document.createElement("button");
+    card.type="button";
+    card.className="avatar-option";
+    card.dataset.avatarId=avatar.id;
+
+    const art=document.createElement("div");
+    art.className="avatar-art";
+    art.textContent=avatar.emoji;
+
+    const name=document.createElement("strong");
+    name.textContent=avatar.name;
+
+    const description=document.createElement("small");
+    description.textContent=avatar.description;
+
+    card.append(art,name,description);
+    card.onclick=()=>choosePresetAvatar(avatar);
+    container.append(card);
+  });
+
+  updateAvatarSelection();
+}
+
+function updateAvatarSelection(){
+  document.querySelectorAll(".avatar-option").forEach(card=>{
+    card.classList.toggle(
+      "selected",
+      !!selectedAvatar && selectedAvatar.id===card.dataset.avatarId
+    );
+  });
+}
+
+function choosePresetAvatar(avatar){
+  selectedAvatar={
+    id:avatar.id,
+    name:avatar.name,
+    type:"preset",
+    gender:avatar.gender,
+    emoji:avatar.emoji
+  };
+  pendingCustomImage="";
+  document.getElementById("customPreviewArea").classList.add("hidden");
+  document.getElementById("avatarUpload").value="";
+  document.getElementById("characterName").value=avatar.name;
+  document.getElementById("voiceGender").value=avatar.gender;
+  updateAvatarSelection();
+  message("identityMessage","Selected "+avatar.name+". Save your profile when ready.","success");
+}
+
+function compressUploadedImage(file){
+  return new Promise((resolve,reject)=>{
+    if(!file.type.startsWith("image/")){
+      reject(new Error("Please select an image file."));
+      return;
+    }
+
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error("Could not read this image."));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error("This image could not be opened."));
+      img.onload=()=>{
+        const max=850;
+        const scale=Math.min(1,max/Math.max(img.width,img.height));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.round(img.width*scale);
+        canvas.height=Math.round(img.height*scale);
+        const ctx=canvas.getContext("2d");
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL("image/jpeg",0.78));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById("avatarUpload").addEventListener("change",async event=>{
+  const file=event.target.files?.[0];
+  if(!file)return;
+
+  if(file.size>12*1024*1024){
+    message("uploadMessage","Please choose an image smaller than 12 MB.","error");
+    event.target.value="";
+    return;
+  }
+
+  message("uploadMessage","Preparing your photograph...");
+  try{
+    pendingCustomImage=await compressUploadedImage(file);
+    document.getElementById("customPreview").src=pendingCustomImage;
+    document.getElementById("customPreviewArea").classList.remove("hidden");
+    selectedAvatar={
+      id:"custom_"+Date.now(),
+      name:"Custom reference photo",
+      type:"custom",
+      image:pendingCustomImage
+    };
+    document.getElementById("characterName").value="My Custom Character";
+    updateAvatarSelection();
+    message("uploadMessage","Photograph ready. Tap Use This Photograph.","success");
+  }catch(err){
+    message("uploadMessage",err.message,"error");
+  }
+});
+
+function selectCustomAvatar(){
+  if(!pendingCustomImage)return;
+  selectedAvatar={
+    id:"custom_"+Date.now(),
+    name:"My Custom Character",
+    type:"custom",
+    image:pendingCustomImage
+  };
+  document.getElementById("characterName").value="My Custom Character";
+  updateAvatarSelection();
+  message("identityMessage","Custom photograph selected. Complete your settings and save.","success");
+}
+
+function clearCustomAvatar(){
+  pendingCustomImage="";
+  document.getElementById("avatarUpload").value="";
+  document.getElementById("customPreviewArea").classList.add("hidden");
+  message("uploadMessage","Photograph removed.");
+  if(selectedAvatar?.type==="custom")selectedAvatar=null;
+  updateAvatarSelection();
+}
+
+function loadIdentityStudio(){
+  renderAvatarChoices();
+  const stored=localStorage.getItem(identityStorageKey());
+  savedIdentity=null;
+
+  if(stored){
+    try{
+      savedIdentity=JSON.parse(stored);
+      selectedAvatar=savedIdentity.avatar || null;
+      document.getElementById("characterName").value=savedIdentity.characterName || "";
+      document.getElementById("voiceGender").value=savedIdentity.voiceGender || "female";
+      document.getElementById("voiceAccent").value=savedIdentity.voiceAccent || "american";
+      document.getElementById("voiceStyle").value=savedIdentity.voiceStyle || "natural";
+      document.getElementById("identityConsent").checked=!!savedIdentity.consent;
+      if(selectedAvatar?.type==="custom" && selectedAvatar.image){
+        pendingCustomImage=selectedAvatar.image;
+        document.getElementById("customPreview").src=pendingCustomImage;
+        document.getElementById("customPreviewArea").classList.remove("hidden");
+      }
+    }catch(e){
+      savedIdentity=null;
+    }
+  }
+
+  updateAvatarSelection();
+  renderSavedIdentity();
+}
+
+function renderSavedIdentity(){
+  const area=document.getElementById("savedIdentity");
+  area.innerHTML="";
+
+  if(!savedIdentity){
+    area.innerHTML="<p class='muted'>You have not saved a character yet.</p>";
+    return;
+  }
+
+  const title=document.createElement("h3");
+  title.textContent=savedIdentity.characterName || "Saved character";
+
+  const details=document.createElement("p");
+  details.className="muted";
+  details.textContent=
+    "Avatar: "+(savedIdentity.avatar?.name || "Custom")+
+    " · Voice: "+savedIdentity.voiceGender+
+    " · Accent: "+savedIdentity.voiceAccent+
+    " · Style: "+savedIdentity.voiceStyle;
+
+  area.append(title,details);
+
+  if(savedIdentity.avatar?.type==="custom" && savedIdentity.avatar.image){
+    const img=document.createElement("img");
+    img.className="profile-preview";
+    img.src=savedIdentity.avatar.image;
+    img.alt="Saved custom reference photo";
+    area.append(img);
+  }else if(savedIdentity.avatar?.emoji){
+    const icon=document.createElement("div");
+    icon.className="avatar-art";
+    icon.textContent=savedIdentity.avatar.emoji;
+    area.append(icon);
+  }
+
+  const remove=makeButton("Delete saved character",deleteSavedIdentity);
+  area.append(remove);
+}
+
+function saveIdentity(){
+  if(!selectedAvatar){
+    message("identityMessage","Please select a sample avatar or upload a reference photo.","error");
+    return;
+  }
+
+  if(!document.getElementById("identityConsent").checked){
+    message("identityMessage","Please confirm that you have permission to use this identity.","error");
+    return;
+  }
+
+  const profile={
+    characterName:document.getElementById("characterName").value.trim() || "My Character",
+    avatar:selectedAvatar,
+    voiceGender:document.getElementById("voiceGender").value,
+    voiceAccent:document.getElementById("voiceAccent").value,
+    voiceStyle:document.getElementById("voiceStyle").value,
+    consent:true,
+    savedAt:new Date().toISOString()
+  };
+
+  try{
+    localStorage.setItem(identityStorageKey(),JSON.stringify(profile));
+    savedIdentity=profile;
+    renderSavedIdentity();
+    message("identityMessage","Character profile saved on this device!","success");
+  }catch(err){
+    message("identityMessage","Could not save this profile. The photograph may be too large or device storage may be full.","error");
+  }
+}
+
+function deleteSavedIdentity(){
+  if(!confirm("Delete this saved character profile from this device?"))return;
+  localStorage.removeItem(identityStorageKey());
+  savedIdentity=null;
+  selectedAvatar=null;
+  pendingCustomImage="";
+  document.getElementById("identityConsent").checked=false;
+  document.getElementById("customPreviewArea").classList.add("hidden");
+  document.getElementById("avatarUpload").value="";
+  renderAvatarChoices();
+  renderSavedIdentity();
+  message("identityMessage","Saved character deleted.");
+}
+
+/* ADMIN DASHBOARD */
 
 function openAdmin(){
   if(!currentUser || currentUser.role!=="admin")return;

@@ -62,6 +62,8 @@ video{width:100%;max-height:300px;background:#050509;border-radius:12px}
 .platform.selected{border:2px solid #a98aff;background:#30264d}
 hr{border:0;border-top:1px solid #302a45;margin:18px 0}
 footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
+.account-result{background:#211d34;border:1px solid #393151;border-radius:12px;padding:15px;margin-top:12px}
+.account-result strong{color:#c5aaff}
 </style>
 </head>
 <body>
@@ -235,7 +237,26 @@ footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
     <div id="videoStudio" class="panel hidden">
       <h3>AI Video Studio</h3>
       <p>Create and organise ideas for your AI video projects.</p>
-      <div class="status-note">Free-first mode: real AI video generation is not connected yet. This workspace will not charge you or pretend to generate a video.</div>
+
+      <div class="status-note">
+        Free-first mode: check your Magic Hour account before deciding whether to generate a video. Checking your balance does not spend credits.
+      </div>
+
+      <div class="panel">
+        <h3>Magic Hour Account</h3>
+        <p>Check your available video credits and account plan.</p>
+        <button id="checkVideoCreditsBtn" class="success">Check Magic Hour Credits</button>
+        <p id="videoAccountMessage" class="message">Your account has not been checked yet.</p>
+        <div id="videoAccountResult" class="account-result hidden">
+          <p><strong>Provider:</strong> Magic Hour</p>
+          <p><strong>Plan:</strong> <span id="videoAccountTier">—</span></p>
+          <p><strong>Available credits:</strong> <span id="videoAccountCredits">—</span></p>
+          <p><strong>Auto Reload:</strong> <span id="videoAccountReload">—</span></p>
+        </div>
+      </div>
+
+      <hr>
+      <h3>Video Project Setup</h3>
       <label>Video project name</label>
       <input id="videoProjectName" placeholder="My video project">
       <label>Describe your video</label>
@@ -528,6 +549,50 @@ async function logout(){
   showMessage("loginMessage","You have been signed out.");
 }
 
+/* MAGIC HOUR ACCOUNT CHECK */
+$("checkVideoCreditsBtn").addEventListener("click",async()=>{
+  const button=$("checkVideoCreditsBtn");
+  const resultBox=$("videoAccountResult");
+
+  button.disabled=true;
+  button.textContent="Checking account...";
+  resultBox.classList.add("hidden");
+  showMessage("videoAccountMessage","Connecting securely to Magic Hour...");
+
+  try{
+    const result=await api("/api/video/account");
+
+    if(result.success===false){
+      throw new Error(result.message||result.error||"Magic Hour account check failed.");
+    }
+
+    $("videoAccountTier").textContent=result.tier||"Not provided";
+    $("videoAccountCredits").textContent=
+      result.credits===undefined||result.credits===null
+        ?"Not provided"
+        :Number(result.credits).toLocaleString();
+    $("videoAccountReload").textContent=
+      result.autoReload===true?"On":
+      result.autoReload===false?"Off":
+      "Not provided";
+
+    resultBox.classList.remove("hidden");
+    showMessage(
+      "videoAccountMessage",
+      result.message||"Magic Hour account information received successfully."
+    );
+  }catch(error){
+    showMessage(
+      "videoAccountMessage",
+      error.message||"Unable to check Magic Hour account.",
+      true
+    );
+  }finally{
+    button.disabled=false;
+    button.textContent="Check Magic Hour Credits";
+  }
+});
+
 /* LOCAL PROJECT STORAGE */
 function projectStorageKey(){
   return "olakelly_projects_"+(currentUser?.id||currentUser?.username||"user");
@@ -699,7 +764,7 @@ $("saveVideoProjectBtn").addEventListener("click",()=>{
       duration:$("videoDuration").value,
       status:"Prepared — video generation provider not connected"
     });
-    showMessage("videoMessage","Video project saved. Actual video generation is not connected yet.");
+    showMessage("videoMessage","Video project saved. Video generation is not connected yet.");
   }catch(error){showMessage("videoMessage",error.message,true);}
 });
 

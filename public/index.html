@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,1670 +11,953 @@
 *{box-sizing:border-box}
 body{margin:0;background:#090914;color:#f4f2ff;font-family:Arial,sans-serif}
 button,input,textarea,select{font:inherit}
-button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:#865cff;color:white;font-weight:bold}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:#8657f5;color:white;font-weight:bold}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #34314d;border-radius:10px;background:#151426;color:white}
-textarea{min-height:110px;resize:vertical}
-label{font-size:13px;color:#c7c2df}
-h1,h2,h3{margin-top:0}
-small,.muted{color:#aaa5c4}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px;border-bottom:1px solid #29263d}
-header strong{color:#bca5ff;letter-spacing:1px}
-main{max-width:1000px;margin:auto;padding:20px}
-.panel{background:#121120;border:1px solid #29263d;border-radius:16px;padding:20px;margin:16px 0}
-.center{max-width:440px;margin:9vh auto;padding:22px}
+input,textarea,select{width:100%;padding:13px;border:1px solid #34304c;border-radius:10px;background:#171528;color:white;margin:7px 0 14px}
+textarea{min-height:100px;resize:vertical}
+label{display:block;color:#c9c4dc;font-size:14px;margin-top:10px}
 .hidden{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:17px 5%;border-bottom:1px solid #25213a}
+header h2{font-size:18px;margin:0;color:#b99aff}
+header small{color:#aaa}
+main{width:min(100% - 28px,850px);margin:25px auto}
+.panel,.tile{background:#151326;border:1px solid #292440;border-radius:16px;padding:20px;margin-bottom:16px}
+.login-panel{max-width:420px;margin:65px auto}
+h1{font-size:25px;color:#c5aaff}
+h2{font-size:21px}
+h3{font-size:17px}
+p{line-height:1.5;color:#bcb7ce}
+.muted{color:#928ca7;font-size:13px}
+.message{font-size:14px;min-height:20px;color:#c5aaff}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
-.tile{background:#19172a;border:1px solid #34304e;border-radius:14px;padding:20px;text-align:left;min-height:110px}
-.tile strong{display:block;margin-bottom:9px;color:#c9b5ff}
+.tile{text-align:left;min-height:110px;cursor:pointer}
+.tile strong{display:block;margin-bottom:9px}
+.tile span{font-size:13px;color:#aaa}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.actions button{flex:1;min-width:100px}
-.notice{padding:12px;border-radius:10px;background:#201d34;margin:12px 0;color:#d8d0ff}
-.error{color:#ff9caa}
-.success{color:#9ff0bd}
-img.preview{width:100%;max-height:650px;object-fit:contain;background:#08080e;border-radius:12px;margin-top:14px}
-.user-card{padding:15px;background:#19172a;border:1px solid #34304e;border-radius:12px;margin:12px 0}
-.permission{display:flex;align-items:center;gap:9px;margin:9px 0}
-.permission input{width:auto;margin:0}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
-hr{border:0;border-top:1px solid #302c45;margin:20px 0}
-.avatar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
-.avatar-option{background:#19172a;border:2px solid #34304e;border-radius:14px;padding:12px;text-align:center;cursor:pointer;color:white}
-.avatar-option.selected{border-color:#a78bfa;background:#292044}
-.avatar-art{height:125px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:65px;margin-bottom:10px;background:linear-gradient(145deg,#30204c,#17172d)}
-.avatar-option strong{display:block;margin:6px 0}
-.avatar-option small{display:block}
-.profile-preview{width:100%;max-height:340px;object-fit:contain;background:#090914;border-radius:12px;margin-top:10px}
-.file-label{display:block;padding:15px;border:1px dashed #7661ad;border-radius:12px;text-align:center;margin:12px 0;cursor:pointer}
-.checkline{display:flex;align-items:flex-start;gap:10px;margin:14px 0}
-.checkline input{width:auto;margin:2px 0}
-
-.camera-wrap{
- position:relative;
- width:100%;
- overflow:hidden;
- border-radius:14px;
- background:#05050a;
- min-height:220px;
-}
-#cameraVideo{
- width:100%;
- display:block;
- max-height:480px;
- object-fit:cover;
- transform:scaleX(-1);
-}
-#faceCanvas{
- position:absolute;
- inset:0;
- width:100%;
- height:100%;
- pointer-events:none;
- transform:scaleX(-1);
-}
-.camera-status{
- padding:12px;
- background:#201d34;
- border-radius:10px;
- margin:12px 0;
-}
-.tracking-grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:10px;
- margin-top:14px;
-}
-.tracking-card{
- background:#19172a;
- border:1px solid #34304e;
- border-radius:12px;
- padding:13px;
-}
-.tracking-card strong{
- display:block;
- color:#c9b5ff;
- margin-bottom:7px;
-}
-.tracking-value{
- font-size:18px;
- font-weight:bold;
-}
-.camera-buttons{
- display:flex;
- gap:10px;
- flex-wrap:wrap;
-}
-.camera-buttons button{flex:1;min-width:120px}
- .avatar-preview-stage{
-  position:relative;
-  width:100%;
-  min-height:280px;
-  background:#08080e;
-  border:1px solid #34304e;
-  border-radius:14px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  overflow:hidden;
-}
-
-#avatarPreviewImage{
-  display:none;
-  width:100%;
-  max-height:380px;
-  object-fit:contain;
-  transition:transform .25s ease;
-  transform-origin:center center;
-}
-
-#avatarPreviewEmoji{
-  font-size:100px;
-}
-@media(max-width:500px){
- main{padding:12px}
- .panel{padding:15px}
- header{padding:14px}
- .tracking-grid{grid-template-columns:1fr 1fr}
-}
+.small-btn{padding:8px 11px;font-size:12px}
+.secondary{background:#302b45}
+.danger{background:#a43c58}
+.image-box{margin-top:15px;text-align:center}
+.image-box img{max-width:100%;max-height:500px;border-radius:12px}
+.avatar-choice{background:#24203a;border:1px solid #40365d;padding:18px;font-size:30px}
+.avatar-choice.selected{border:2px solid #a98aff}
+video{width:100%;max-height:300px;background:#050509;border-radius:12px}
+#faceCanvas{display:none}
+.user-card{padding:14px;background:#211d34;border-radius:12px;margin:10px 0}
+.user-card p{margin:5px 0}
+hr{border:0;border-top:1px solid #302a45;margin:18px 0}
+footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
 </style>
 </head>
 
 <body>
 
 <header>
-<strong>OLAKELLY DEEPS</strong>
-<button id="logoutBtn" class="hidden" onclick="logout()">Log out</button>
+  <div>
+    <h2>OLAKELLY DEEPS</h2>
+    <small>Private AI Identity Platform</small>
+  </div>
+  <button id="logoutButton" class="secondary hidden">Log out</button>
 </header>
 
-<section id="loginScreen" class="center">
-<div class="panel">
-<h1>Welcome back ✨</h1>
-<p class="muted">Private AI & Virtual Communication Platform</p>
-<form id="loginForm">
-<label>Username</label>
-<input id="loginUsername" autocomplete="username" required>
-<label>Password</label>
-<input id="loginPassword" type="password" autocomplete="current-password" required>
-<button style="width:100%" type="submit">Sign in</button>
-</form>
-<p id="loginMessage" class="error"></p>
-</div>
+<main>
+
+<!-- LOGIN -->
+<section id="loginScreen" class="panel login-panel">
+  <h1>Welcome Back</h1>
+  <p>Sign in to your private OLAKELLY DEEPS account.</p>
+
+  <form id="loginForm">
+    <label>Username</label>
+    <input id="loginUsername" autocomplete="username" required>
+
+    <label>Password</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" required>
+
+    <button id="loginButton" type="submit" style="width:100%">Sign in</button>
+  </form>
+
+  <p id="loginMessage" class="message"></p>
 </section>
 
-<main id="appScreen" class="hidden">
+<!-- APPLICATION -->
+<section id="appScreen" class="hidden">
 
-<section id="dashboard">
-<h2>Welcome to your workspace ✨</h2>
-<p class="muted" id="welcomeText"></p>
-<div class="grid" id="featureGrid"></div>
-
-<div id="adminEntry" class="hidden panel">
-<h3>Administration</h3>
-<p class="muted">Manage accounts and feature permissions.</p>
-<button onclick="openAdmin()">Open Admin Dashboard</button>
-</div>
-</section>
-
-<section id="studioScreen" class="hidden">
-
-<div class="row">
-<button onclick="showDashboard()" style="flex:0 0 auto">← Back</button>
-<h2 id="studioTitle">Studio</h2>
-</div>
-
-<div id="imageStudio" class="hidden">
-<div class="panel">
-<h3>🎨 AI Image Studio</h3>
-<p class="muted">Describe the image you want to create.</p>
-
-<label>Image prompt</label>
-<textarea id="imagePrompt" maxlength="2000" placeholder="Describe your image in detail..." required></textarea>
-
-<div class="notice" id="usageText">Daily images remaining: 10/10</div>
-
-<button id="generateBtn" onclick="generateImage()" style="width:100%">Generate Image</button>
-<p id="imageMessage" class="muted"></p>
-
-<div id="imageResult" class="hidden">
-<img id="generatedImage" class="preview" alt="Generated image">
-<div class="actions">
-<button onclick="downloadImage()">Download Image</button>
-<button onclick="newImage()">Create Another</button>
-</div>
-</div>
-</div>
-
-<div class="panel">
-<h3>Recent images</h3>
-<div id="imageGallery" class="gallery"></div>
-<p id="galleryEmpty" class="muted">Your generated images will appear here during this session.</p>
-</div>
-</div>
-
-<div id="identityStudio" class="hidden">
-
-<div class="panel">
-<h3>👤 Reference Identity Studio</h3>
-<p class="muted">Choose a sample character or upload an authorized reference photograph.</p>
-
-<div class="notice">
-Your selected character can be used as a reference for future live-avatar development. Camera tracking is available below. Face replacement and voice conversion are not connected yet.
-</div>
-
-<h3>1. Choose a ready-made avatar</h3>
-<div class="avatar-grid" id="avatarChoices"></div>
-
-<hr>
-
-<h3>2. Or upload a custom reference photo</h3>
-<p class="muted">Choose a clear photograph of yourself, a fictional character, or someone who has given permission.</p>
-
-<label class="file-label" for="avatarUpload">
-📷
-<br>Tap here to select a photograph
-</label>
-
-<input id="avatarUpload" type="file" accept="image/jpeg,image/png,image/webp">
-
-<p id="uploadMessage" class="muted"></p>
-
-<div id="customPreviewArea" class="hidden">
-<img id="customPreview" class="profile-preview" alt="Custom avatar preview">
-<div class="actions">
-<button onclick="selectCustomAvatar()">Use This Photograph</button>
-<button onclick="clearCustomAvatar()">Remove Photograph</button>
-</div>
-</div>
-</div>
-
-<div class="panel">
-<h3>3. Character settings</h3>
-
-<label for="characterName">Character name</label>
-<input id="characterName" maxlength="40" placeholder="e.g. My Virtual Character">
-
-<label for="voiceGender">Voice type</label>
-<select id="voiceGender">
-<option value="female">Female voice</option>
-<option value="male">Male voice</option>
-<option value="neutral">Neutral voice</option>
-</select>
-
-<label for="voiceAccent">Voice accent</label>
-<select id="voiceAccent">
-<option value="american">American English</option>
-<option value="british">British English</option>
-<option value="neutral">International English</option>
-</select>
-
-<label for="voiceStyle">Speaking style</label>
-<select id="voiceStyle">
-<option value="natural">Natural and conversational</option>
-<option value="calm">Calm and gentle</option>
-<option value="confident">Confident and clear</option>
-<option value="expressive">Expressive and energetic</option>
-</select>
-
-<label class="checkline">
-<input id="identityConsent" type="checkbox">
-<span>I confirm that I own this photograph or have permission to use the person's likeness. I will disclose synthetic identity use during calls.</span>
-</label>
-
-<button id="saveIdentityBtn" onclick="saveIdentity()" style="width:100%">Save Character Profile</button>
-<p id="identityMessage" class="muted"></p>
-</div>
-
-<div class="panel">
-<h3>4. Live Avatar Engine</h3>
-<p class="muted">
-Test your camera and track facial movement. Camera frames are processed in your browser and are not uploaded by this tracking feature.
-</p>
-
-<div class="notice">
-For this prototype, the engine detects facial landmarks, head movement, mouth movement and eye blinks. It does not yet replace your camera image with the selected character.
-</div>
-
-<div class="camera-wrap">
-<video id="cameraVideo" autoplay muted playsinline></video>
-<canvas id="faceCanvas"></canvas>
-</div>
-
-<div class="camera-status" id="cameraStatus">
-Camera is currently stopped.
-</div>
-
-<div class="camera-buttons">
-<button id="startCameraBtn" onclick="startCamera()">Start Camera</button>
-<button id="stopCameraBtn" onclick="stopCamera()" disabled>Stop Camera</button>
-</div>
-<div class="panel" id="liveAvatarPreviewPanel">
-  <h3>🎭 My Live Reference Avatar</h3>
-  <p class="muted">2D movement preview — prototype</p>
-
-  <div class="avatar-preview-stage" id="avatarPreviewStage">
-    <img id="avatarPreviewImage" alt="Your selected reference avatar">
-    <div id="avatarPreviewEmoji">👤</div>
-  </div>
-
-  <div class="tracking-grid">
-    <div class="tracking-card">
-      <strong>Avatar head movement</strong>
-      <div class="tracking-value" id="avatarHeadMovement">Waiting</div>
+  <!-- DASHBOARD -->
+  <section id="dashboard">
+    <div class="panel">
+      <h1>Hello, <span id="welcomeName">User</span></h1>
+      <p>Welcome to your private creative space.</p>
     </div>
-    <div class="tracking-card">
-      <strong>Mouth indicator</strong>
-      <div class="tracking-value" id="avatarMouthMovement">Waiting</div>
+
+    <div id="featureGrid" class="grid">
+      <button class="tile" data-feature="ai_image_studio">
+        <strong>AI Image Studio</strong>
+        <span>Create AI images</span>
+      </button>
+
+      <button class="tile" data-feature="live_avatar">
+        <strong>Identity Studio</strong>
+        <span>Manage your reference identity</span>
+      </button>
+
+      <button class="tile" data-feature="live_avatar">
+        <strong>Camera Tracking</strong>
+        <span>Test facial movement tracking</span>
+      </button>
     </div>
-    <div class="tracking-card">
-      <strong>Eye indicator</strong>
-      <div class="tracking-value" id="avatarEyeMovement">Waiting</div>
+
+    <div id="adminEntry" class="panel hidden">
+      <h3>Administration</h3>
+      <p>Manage accounts and permissions.</p>
+      <button id="openAdminButton">Open Admin Dashboard</button>
     </div>
-  </div>
+  </section>
 
-  <p class="muted" id="avatarPreviewMessage">
-    Save a reference character to see its preview here.
-  </p>
-</div>
-<div class="tracking-grid">
-<div class="tracking-card">
-<strong>Face detection</strong>
-<div class="tracking-value" id="faceStatus">Waiting</div>
-</div>
+  <!-- STUDIOS -->
+  <section id="studioScreen" class="hidden">
+    <button id="backButton" class="secondary">← Back to dashboard</button>
+    <h2 id="studioTitle">Studio</h2>
 
-<div class="tracking-card">
-<strong>Head direction</strong>
-<div class="tracking-value" id="headStatus">--</div>
-</div>
+    <!-- IMAGE STUDIO -->
+    <div id="imageStudio" class="panel hidden">
+      <h3>AI Image Studio</h3>
+      <p>Describe the image you want to create.</p>
 
-<div class="tracking-card">
-<strong>Mouth movement</strong>
-<div class="tracking-value" id="mouthStatus">--</div>
-</div>
+      <textarea id="imagePrompt" placeholder="Describe your image..." maxlength="1500"></textarea>
+      <p id="imageUsage" class="muted"></p>
 
-<div class="tracking-card">
-<strong>Eye movement</strong>
-<div class="tracking-value" id="eyeStatus">--</div>
-</div>
-</div>
+      <button id="generateImageBtn">Generate Image</button>
+      <p id="imageMessage" class="message"></p>
 
-<p class="muted" id="trackingMessage">
-Start your camera to begin facial tracking.
-</p>
-</div>
+      <div id="imageResult" class="image-box hidden">
+        <img id="generatedImage" alt="Generated AI image">
+        <div class="row" style="margin-top:12px">
+          <button id="downloadImageBtn">Download Image</button>
+          <button id="newImageBtn" class="secondary">Create Another</button>
+        </div>
+      </div>
 
-<div class="panel">
-<h3>5. My saved character</h3>
-<div id="savedIdentity">
-<p class="muted">You have not saved a character yet.</p>
-</div>
-</div>
+      <hr>
+      <h3>Recent Images</h3>
+      <div id="imageGallery" class="grid"></div>
+      <p id="galleryEmpty" class="muted">Your generated images will appear here.</p>
+    </div>
 
-</div>
+    <!-- IDENTITY STUDIO -->
+    <div id="identityStudio" class="panel hidden">
+      <h3>Reference Identity Studio</h3>
+      <p>Choose a sample avatar or upload a photograph you have permission to use.</p>
 
-<div id="placeholderStudio" class="panel hidden">
-<h3 id="placeholderTitle"></h3>
-<p class="muted">This studio is ready for its tools and processing integration.</p>
-<p class="muted">This feature will be added in a later development stage.</p>
-</div>
+      <div id="avatarChoices" class="grid">
+        <button class="avatar-choice" data-avatar="👨">👨</button>
+        <button class="avatar-choice" data-avatar="👩">👩</button>
+        <button class="avatar-choice" data-avatar="🧑">🧑</button>
+        <button class="avatar-choice" data-avatar="👴">👴</button>
+      </div>
 
-</section>
+      <label>Upload reference photograph</label>
+      <input id="identityUpload" type="file" accept="image/*">
 
-<section id="adminScreen" class="hidden">
+      <div id="customPreviewArea" class="image-box hidden">
+        <img id="customPreview" alt="Uploaded reference photograph">
+        <button id="useCustomAvatarBtn">Use This Photograph</button>
+        <button id="clearCustomAvatarBtn" class="secondary">Clear</button>
+      </div>
 
-<div class="row">
-<button onclick="showDashboard()" style="flex:0 0 auto">← Back</button>
-<h2>Admin Dashboard</h2>
-</div>
+      <hr>
+      <h3>Identity Settings</h3>
 
-<div class="panel">
-<h3>Create account</h3>
-<form id="createUserForm">
-<label>Username</label>
-<input id="newUsername" required minlength="2" autocomplete="off">
+      <label>Identity name</label>
+      <input id="identityName" placeholder="My identity">
 
-<label>Temporary password (minimum 12 characters)</label>
-<input id="newPassword" type="password" required minlength="12" autocomplete="new-password">
+      <label>Voice gender preference</label>
+      <select id="voiceGender">
+        <option value="female">Female</option>
+        <option value="male">Male</option>
+        <option value="neutral">Neutral</option>
+      </select>
 
-<button type="submit">Create account</button>
-</form>
-<p id="createMessage"></p>
-</div>
+      <label>Voice accent preference</label>
+      <select id="voiceAccent">
+        <option value="neutral">Neutral</option>
+        <option value="nigerian">Nigerian</option>
+        <option value="british">British</option>
+        <option value="american">American</option>
+      </select>
 
-<div class="panel">
-<h3>Manage accounts</h3>
-<button onclick="loadUsers()">Refresh accounts</button>
-<div id="usersList"></div>
-</div>
+      <label>Voice style</label>
+      <select id="voiceStyle">
+        <option value="natural">Natural</option>
+        <option value="soft">Soft</option>
+        <option value="deep">Deep</option>
+        <option value="energetic">Energetic</option>
+      </select>
+
+      <label>
+        <input id="identityConsent" type="checkbox" style="width:auto;margin-right:8px">
+        I own this photograph or have permission to use it.
+      </label>
+
+      <button id="saveIdentityBtn">Save Identity Settings</button>
+      <p id="identityMessage" class="message"></p>
+
+      <div id="savedIdentityPanel" class="panel hidden">
+        <h3>Saved Identity</h3>
+        <p id="savedIdentityName"></p>
+        <div id="savedIdentityPreview" class="image-box"></div>
+      </div>
+
+      <hr>
+      <h3>Camera Movement Test</h3>
+      <p class="muted">This test tracks facial movement locally in your browser. It does not replace your camera feed in other applications.</p>
+
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <canvas id="faceCanvas"></canvas>
+
+      <div class="row">
+        <button id="startCameraBtn">Start Camera</button>
+        <button id="stopCameraBtn" class="danger">Stop Camera</button>
+      </div>
+
+      <p id="cameraStatus" class="message">Camera is not running.</p>
+
+      <div class="panel">
+        <h3>Tracking Readings</h3>
+        <p id="faceStatus">Face: Waiting</p>
+        <p id="headStatus">Head movement: Waiting</p>
+        <p id="mouthStatus">Mouth movement: Waiting</p>
+        <p id="eyeStatus">Eye movement: Waiting</p>
+        <p id="trackingMessage" class="muted"></p>
+      </div>
+
+      <div class="panel" style="text-align:center">
+        <h3>Avatar Preview</h3>
+        <div id="avatarPreviewEmoji" style="font-size:65px">🧑</div>
+        <img id="avatarPreviewImage" class="hidden" alt="Avatar preview" style="max-width:180px;max-height:180px;border-radius:50%">
+        <p id="avatarHeadMovement">Head: Waiting</p>
+        <p id="avatarMouthMovement">Mouth: Waiting</p>
+        <p id="avatarEyeMovement">Eyes: Waiting</p>
+        <p id="avatarPreviewMessage" class="muted">Choose an identity to preview.</p>
+      </div>
+    </div>
+
+    <div id="placeholderStudio" class="panel hidden">
+      <h3 id="placeholderText">This feature is not available yet.</h3>
+    </div>
+  </section>
+
+  <!-- ADMIN DASHBOARD -->
+  <section id="adminDashboard" class="hidden">
+    <button id="adminBackButton" class="secondary">← Back to dashboard</button>
+    <h2>Admin Dashboard</h2>
+
+    <div class="panel">
+      <h3>Create User Account</h3>
+      <form id="createUserForm">
+        <label>Username</label>
+        <input id="newUsername" required minlength="3">
+
+        <label>Temporary password (minimum 12 characters)</label>
+        <input id="newPassword" type="password" required minlength="12">
+
+        <button id="createUserBtn" type="submit">Create Account</button>
+      </form>
+      <p id="adminMessage" class="message"></p>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <h3>Registered Users</h3>
+        <button id="refreshUsersBtn" class="secondary small-btn">Refresh</button>
+      </div>
+      <div id="adminUsersList"></div>
+    </div>
+  </section>
 
 </section>
 </main>
 
+<footer>OLAKELLY DEEPS · Private AI Identity Platform</footer>
+
 <script>
-const FEATURES = [
-  ["ai_image_studio","🎨 AI Image Studio"],
-  ["ai_video_studio","🎬 AI Video Studio"],
-  ["animation_studio","✨ Animation Studio"],
-  ["live_avatar","👤 Reference Identity Studio"],
-  ["my_projects","📁 My Projects"]
-];
+"use strict";
 
-const PRESET_AVATARS = [
-  {id:"sample_female_1",name:"American Woman 01",gender:"female",emoji:"👩🏻",description:"Sample female character"},
-  {id:"sample_female_2",name:"American Woman 02",gender:"female",emoji:"👩🏽",description:"Sample female character"},
-  {id:"sample_male_1",name:"American Man 01",gender:"male",emoji:"👨🏻",description:"Sample male character"},
-  {id:"sample_male_2",name:"American Man 02",gender:"male",emoji:"👨🏽",description:"Sample male character"}
-];
-
+/* API AND APPLICATION STATE */
+const API = "";
 let currentUser = null;
-let currentImage = "";
-let galleryImages = [];
-let selectedAvatar = null;
-let pendingCustomImage = "";
-let savedIdentity = null;
-
+let currentPermissions = [];
 let cameraStream = null;
 let faceLandmarker = null;
-let cameraAnimationFrame = null;
-let lastVideoTime = -1;
-let cameraRunning = false;
-let faceLandmarkerLoading = false;
+let trackingActive = false;
+let animationFrame = null;
+let selectedIdentity = null;
+let pendingPhoto = null;
+let imageHistory = [];
+let currentGeneratedImage = "";
+
+const $ = id => document.getElementById(id);
+
+function showMessage(id, message, isError=false){
+  const element = $(id);
+  if(element){
+    element.textContent = message;
+    element.style.color = isError ? "#ff879b" : "#c5aaff";
+  }
+}
+
+async function api(path, options={}){
+  const response = await fetch(API + path,{
+    credentials:"include",
+    ...options,
+    headers:{
+      ...(options.body ? {"Content-Type":"application/json"} : {}),
+      ...(options.headers || {})
+    }
+  });
+
+  let data = {};
+  try{ data = await response.json(); }catch(e){}
+
+  if(!response.ok){
+    throw new Error(data.error || data.message || "Request failed ("+response.status+")");
+  }
+  return data;
+}
 
 function getDeviceId(){
   let id = localStorage.getItem("olakelly_device_id");
   if(!id){
-    id = (crypto.randomUUID ? crypto.randomUUID() :
-      "device-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+    id = "device-" + crypto.randomUUID();
     localStorage.setItem("olakelly_device_id",id);
   }
   return id;
 }
 
-async function api(path,options={}){
-  const headers = {...(options.headers || {})};
-
-  if(options.body && !headers["Content-Type"])
-    headers["Content-Type"] = "application/json";
-
-  const response = await fetch(path,{
-    ...options,
-    headers,
-    credentials:"include"
-  });
-
-  const text = await response.text();
-  let data = {};
-
-  try{
-    data = text ? JSON.parse(text) : {};
-  }catch{
-    data = {message:text};
-  }
-
-  if(!response.ok){
-    throw new Error(data.error || data.message || "Request failed ("+response.status+")");
-  }
-
-  return data;
-}
-
-function message(id,text,type=""){
-  const el=document.getElementById(id);
-  if(!el)return;
-  el.textContent=text;
-  el.className=type;
-}
-
+/* SCREEN NAVIGATION */
 function hideAll(){
-  [
-    "loginScreen","appScreen","dashboard","studioScreen",
-    "imageStudio","identityStudio","placeholderStudio","adminScreen"
-  ].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el)el.classList.add("hidden");
-  });
+  $("loginScreen").classList.add("hidden");
+  $("appScreen").classList.add("hidden");
+  $("dashboard").classList.add("hidden");
+  $("studioScreen").classList.add("hidden");
+  $("adminDashboard").classList.add("hidden");
+  $("imageStudio").classList.add("hidden");
+  $("identityStudio").classList.add("hidden");
+  $("placeholderStudio").classList.add("hidden");
 }
 
 function showLogin(){
   stopCamera();
   hideAll();
-  document.getElementById("loginScreen").classList.remove("hidden");
-  document.getElementById("logoutBtn").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+  $("logoutButton").classList.add("hidden");
 }
 
 function showDashboard(){
   stopCamera();
-  document.getElementById("studioScreen").classList.add("hidden");
-  document.getElementById("adminScreen").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
+  hideAll();
+  $("appScreen").classList.remove("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("logoutButton").classList.remove("hidden");
 }
 
-function featureAllowed(feature){
-  if(!currentUser)return false;
-  if(currentUser.role==="admin")return true;
+function backToDashboard(){
+  showDashboard();
+}
 
-  const permissions=currentUser.permissions || [];
-
-  if(Array.isArray(permissions)){
-    return permissions.some(p=>
-      typeof p==="string" ? p===feature :
-      p.feature===feature && (p.enabled===1 || p.enabled===true)
-    );
+function openFeature(feature){
+  const permission = feature;
+  if(!hasPermission(permission)){
+    alert("This feature is not enabled for your account.");
+    return;
   }
 
-  return permissions[feature]===true || permissions[feature]===1;
+  stopCamera();
+  hideAll();
+  $("appScreen").classList.remove("hidden");
+  $("studioScreen").classList.remove("hidden");
+
+  if(feature === "ai_image_studio"){
+    $("studioTitle").textContent = "AI Image Studio";
+    $("imageStudio").classList.remove("hidden");
+    loadImageUsage();
+  }else if(feature === "live_avatar"){
+    $("studioTitle").textContent = "Identity Studio";
+    $("identityStudio").classList.remove("hidden");
+    loadSavedIdentity();
+  }else{
+    $("studioTitle").textContent = "Studio";
+    $("placeholderText").textContent = "This feature is not available yet.";
+    $("placeholderStudio").classList.remove("hidden");
+  }
+}
+
+function hasPermission(feature){
+  if(!currentUser) return false;
+  if(currentUser.role === "admin" || currentUser.role === "super_admin") return true;
+  if(!Array.isArray(currentPermissions)) return true;
+  const item = currentPermissions.find(p =>
+    typeof p === "string" ? p === feature :
+    p && p.feature === feature
+  );
+  if(item === undefined) return true;
+  return typeof item === "string" || item.enabled !== false;
 }
 
 function renderDashboard(){
-  document.getElementById("welcomeText").textContent =
-    "Signed in as "+(currentUser.username || "User");
-
-  const grid=document.getElementById("featureGrid");
-  grid.innerHTML="";
-
-  FEATURES.forEach(([key,name])=>{
-    if(!featureAllowed(key))return;
-
-    const button=document.createElement("button");
-    button.className="tile";
-    button.innerHTML="<strong>"+name+"</strong><span class='muted'>Open workspace</span>";
-    button.onclick=()=>openStudio(key,name);
-    grid.appendChild(button);
-  });
-
-  document.getElementById("adminEntry").classList.toggle(
-    "hidden",currentUser.role!=="admin"
+  $("welcomeName").textContent = currentUser?.username || "User";
+  $("adminEntry").classList.toggle(
+    "hidden",
+    !["admin","super_admin"].includes(currentUser?.role)
   );
-}
 
-async function login(username,password){
-  const data=await api("/api/login",{
-    method:"POST",
-    body:JSON.stringify({
-      username,
-      password,
-      deviceId:getDeviceId()
-    })
+  document.querySelectorAll("[data-feature]").forEach(button=>{
+    const feature = button.dataset.feature;
+    button.classList.toggle("hidden",!hasPermission(feature));
   });
-
-  currentUser=data.user || data;
-  await refreshMe();
 }
 
-async function refreshMe(){
-  const data=await api("/api/me");
-  currentUser=data.user || data;
+/* LOGIN */
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
 
-  hideAll();
+  const username = $("loginUsername").value.trim();
+  const password = $("loginPassword").value;
+  const button = $("loginButton");
 
-  document.getElementById("appScreen").classList.remove("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  document.getElementById("logoutBtn").classList.remove("hidden");
+  if(!username || !password){
+    showMessage("loginMessage","Enter your username and password.",true);
+    return;
+  }
 
-  renderDashboard();
-}
-
-document.getElementById("loginForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-
-  const button=e.submitter;
-  button.disabled=true;
-
-  message("loginMessage","Signing in...");
+  button.disabled = true;
+  button.textContent = "Signing in...";
+  showMessage("loginMessage","Checking your account...");
 
   try{
-    await login(
-      document.getElementById("loginUsername").value.trim(),
-      document.getElementById("loginPassword").value
-    );
+    const result = await api("/api/login",{
+      method:"POST",
+      body:JSON.stringify({
+        username,
+        password,
+        deviceId:getDeviceId()
+      })
+    });
 
-    document.getElementById("loginPassword").value="";
-    message("loginMessage","");
-  }catch(err){
-    message("loginMessage",err.message,"error");
+    if(result.success === false){
+      throw new Error(result.error || "Sign-in failed.");
+    }
+
+    const me = await api("/api/me");
+    currentUser = me.user || result.user;
+    currentPermissions = me.permissions || currentUser?.permissions || [];
+
+    if(!currentUser) throw new Error("Account information was not returned.");
+
+    $("loginPassword").value = "";
+    showDashboard();
+    renderDashboard();
+  }catch(error){
+    showMessage("loginMessage",error.message || "Unable to sign in.",true);
   }finally{
-    button.disabled=false;
+    button.disabled = false;
+    button.textContent = "Sign in";
   }
 });
 
+/* SESSION CHECK */
+async function checkSession(){
+  try{
+    const me = await api("/api/me");
+    if(me && me.user){
+      currentUser = me.user;
+      currentPermissions = me.permissions || me.user.permissions || [];
+      showDashboard();
+      renderDashboard();
+    }else{
+      showLogin();
+    }
+  }catch(e){
+    showLogin();
+  }
+}
+
+/* LOGOUT */
 async function logout(){
   stopCamera();
-
   try{
     await api("/api/logout",{method:"POST"});
   }catch(e){}
-
-  currentUser=null;
-  currentImage="";
-  galleryImages=[];
-  selectedAvatar=null;
-  pendingCustomImage="";
-
+  currentUser = null;
+  currentPermissions = [];
   showLogin();
+  $("loginUsername").value = "";
+  $("loginPassword").value = "";
+  showMessage("loginMessage","You have been signed out.");
 }
 
-function openStudio(feature,name){
-  if(!featureAllowed(feature)){
-    alert("You do not have permission to use this feature.");
-    return;
-  }
-
-  stopCamera();
-
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("adminScreen").classList.add("hidden");
-  document.getElementById("studioScreen").classList.remove("hidden");
-  document.getElementById("studioTitle").textContent=name;
-
-  const isImage=feature==="ai_image_studio";
-  const isIdentity=feature==="live_avatar";
-
-  document.getElementById("imageStudio").classList.toggle("hidden",!isImage);
-  document.getElementById("identityStudio").classList.toggle("hidden",!isIdentity);
-  document.getElementById("placeholderStudio").classList.toggle("hidden",isImage || isIdentity);
-  document.getElementById("placeholderTitle").textContent=name;
-
-  if(isIdentity)loadIdentityStudio();
+/* IMAGE STUDIO */
+async function loadImageUsage(){
+  $("imageUsage").textContent = "Daily image generation limit applies.";
 }
 
-function updateUsage(usage){
-  if(!usage)return;
-
-  const limit=Number(usage.dailyLimit ?? 10);
-  const used=Number(usage.used ?? 0);
-  const remaining=Number(usage.remaining ?? Math.max(0,limit-used));
-
-  document.getElementById("usageText").textContent =
-    "Daily images remaining: "+remaining+"/"+limit+" ("+used+" used)";
-}
-
-function extractImageUrl(data){
-  if(typeof data.imageUrl==="string")return data.imageUrl;
-
-  if(typeof data.image==="string"){
-    return data.image.startsWith("data:") || data.image.startsWith("http")
-      ? data.image : "data:image/jpeg;base64,"+data.image;
-  }
-
-  if(typeof data.url==="string")return data.url;
-
-  return "";
-}
-
-function showGeneratedImage(url){
-  currentImage=url;
-  document.getElementById("generatedImage").src=url;
-  document.getElementById("imageResult").classList.remove("hidden");
-
-  galleryImages.unshift(url);
-  renderGallery();
-}
-
-function renderGallery(){
-  const gallery=document.getElementById("imageGallery");
-  gallery.innerHTML="";
-
-  document.getElementById("galleryEmpty").classList.toggle(
-    "hidden",galleryImages.length>0
-  );
-
-  galleryImages.forEach(url=>{
-    const img=document.createElement("img");
-    img.src=url;
-    img.alt="Generated image";
-    img.onclick=()=>showGalleryImage(url);
-    gallery.appendChild(img);
-  });
-}
-
-function showGalleryImage(url){
-  currentImage=url;
-  document.getElementById("generatedImage").src=url;
-  document.getElementById("imageResult").classList.remove("hidden");
-}
-
-async function generateImage(){
-  const prompt=document.getElementById("imagePrompt").value.trim();
-
+$("generateImageBtn").addEventListener("click",async()=>{
+  const prompt = $("imagePrompt").value.trim();
   if(!prompt){
-    message("imageMessage","Please enter an image description.","error");
+    showMessage("imageMessage","Please describe the image first.",true);
     return;
   }
 
-  const button=document.getElementById("generateBtn");
-  button.disabled=true;
-  button.textContent="Generating...";
-
-  document.getElementById("imageResult").classList.add("hidden");
-  message("imageMessage","Creating your image. Please wait...");
+  const button = $("generateImageBtn");
+  button.disabled = true;
+  button.textContent = "Generating...";
+  $("imageResult").classList.add("hidden");
+  showMessage("imageMessage","Creating your image. Please wait...");
 
   try{
-    const data=await api("/api/image/generate",{
+    const result = await api("/api/image/generate",{
       method:"POST",
       body:JSON.stringify({prompt})
     });
 
-    updateUsage(data.usage);
+    let image = result.imageUrl || result.image || result.url || result.data?.imageUrl || result.data?.image || "";
 
-    const imageUrl=extractImageUrl(data);
-
-    if(!imageUrl){
-      throw new Error("The image service returned no image. Please try again.");
+    if(!image && result.base64){
+      image = "data:image/png;base64," + result.base64;
     }
 
-    showGeneratedImage(imageUrl);
-    message("imageMessage","Your image is ready!","success");
+    if(!image && result.data?.base64){
+      image = "data:image/png;base64," + result.data.base64;
+    }
 
-  }catch(err){
-    message("imageMessage",err.message,"error");
+    if(!image){
+      throw new Error(result.error || "The server did not return an image.");
+    }
+
+    currentGeneratedImage = image;
+    $("generatedImage").src = image;
+    $("imageResult").classList.remove("hidden");
+    showMessage("imageMessage","Your image is ready.");
+
+    imageHistory.unshift(image);
+    renderImageGallery();
+    if(result.usage){
+      $("imageUsage").textContent = "Usage: " + JSON.stringify(result.usage);
+    }
+  }catch(error){
+    showMessage("imageMessage",error.message,true);
   }finally{
-    button.disabled=false;
-    button.textContent="Generate Image";
-  }
-}
-
-function downloadImage(){
-  if(!currentImage)return;
-
-  const a=document.createElement("a");
-  a.href=currentImage;
-  a.download="olakelly-deeps-image.jpg";
-
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
-
-function newImage(){
-  document.getElementById("imagePrompt").value="";
-  document.getElementById("imageResult").classList.add("hidden");
-  message("imageMessage","");
-  currentImage="";
-}
-
-/* REFERENCE IDENTITY STUDIO */
-
-function identityStorageKey(){
-  const identity=currentUser?.id || currentUser?.username || "default";
-  return "olakelly_identity_"+String(identity);
-}
-
-function renderAvatarChoices(){
-  const container=document.getElementById("avatarChoices");
-  container.innerHTML="";
-
-  PRESET_AVATARS.forEach(avatar=>{
-    const card=document.createElement("button");
-    card.type="button";
-    card.className="avatar-option";
-    card.dataset.avatarId=avatar.id;
-
-    const art=document.createElement("div");
-    art.className="avatar-art";
-    art.textContent=avatar.emoji;
-
-    const name=document.createElement("strong");
-    name.textContent=avatar.name;
-
-    const description=document.createElement("small");
-    description.textContent=avatar.description;
-
-    card.append(art,name,description);
-    card.onclick=()=>choosePresetAvatar(avatar);
-
-    container.append(card);
-  });
-
-  updateAvatarSelection();
-}
-
-function updateAvatarSelection(){
-  document.querySelectorAll(".avatar-option").forEach(card=>{
-    card.classList.toggle(
-      "selected",
-      !!selectedAvatar && selectedAvatar.id===card.dataset.avatarId
-    );
-  });
-}
-
-function choosePresetAvatar(avatar){
-  selectedAvatar={
-    id:avatar.id,
-    name:avatar.name,
-    type:"preset",
-    gender:avatar.gender,
-    emoji:avatar.emoji
-  };
-
-  pendingCustomImage="";
-
-  document.getElementById("customPreviewArea").classList.add("hidden");
-  document.getElementById("avatarUpload").value="";
-  document.getElementById("characterName").value=avatar.name;
-  document.getElementById("voiceGender").value=avatar.gender;
-
-  updateAvatarSelection();
-
-  message("identityMessage","Selected "+avatar.name+". Save your profile when ready.","success");
-}
-
-function compressUploadedImage(file){
-  return new Promise((resolve,reject)=>{
-    if(!file.type.startsWith("image/")){
-      reject(new Error("Please select an image file."));
-      return;
-    }
-
-    const reader=new FileReader();
-
-    reader.onerror=()=>reject(new Error("Could not read this image."));
-
-    reader.onload=()=>{
-      const img=new Image();
-
-      img.onerror=()=>reject(new Error("This image could not be opened."));
-
-      img.onload=()=>{
-        const max=850;
-        const scale=Math.min(1,max/Math.max(img.width,img.height));
-
-        const canvas=document.createElement("canvas");
-        canvas.width=Math.round(img.width*scale);
-        canvas.height=Math.round(img.height*scale);
-
-        const ctx=canvas.getContext("2d");
-        ctx.drawImage(img,0,0,canvas.width,canvas.height);
-
-        resolve(canvas.toDataURL("image/jpeg",0.78));
-      };
-
-      img.src=reader.result;
-    };
-
-    reader.readAsDataURL(file);
-  });
-}
-
-document.getElementById("avatarUpload").addEventListener("change",async event=>{
-  const file=event.target.files?.[0];
-  if(!file)return;
-
-  if(file.size>12*1024*1024){
-    message("uploadMessage","Please choose an image smaller than 12 MB.","error");
-    event.target.value="";
-    return;
-  }
-
-  message("uploadMessage","Preparing your photograph...");
-
-  try{
-    pendingCustomImage=await compressUploadedImage(file);
-
-    document.getElementById("customPreview").src=pendingCustomImage;
-    document.getElementById("customPreviewArea").classList.remove("hidden");
-
-    selectedAvatar={
-      id:"custom_"+Date.now(),
-      name:"Custom reference photo",
-      type:"custom",
-      image:pendingCustomImage
-    };
-
-    document.getElementById("characterName").value="My Custom Character";
-
-    updateAvatarSelection();
-
-    message("uploadMessage","Photograph ready. Tap Use This Photograph.","success");
-
-  }catch(err){
-    message("uploadMessage",err.message,"error");
+    button.disabled = false;
+    button.textContent = "Generate Image";
   }
 });
 
-function selectCustomAvatar(){
-  if(!pendingCustomImage)return;
+$("downloadImageBtn").addEventListener("click",()=>{
+  if(!currentGeneratedImage) return;
+  const link = document.createElement("a");
+  link.href = currentGeneratedImage;
+  link.download = "olakelly-deeps-image.png";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+});
 
-  selectedAvatar={
-    id:"custom_"+Date.now(),
-    name:"My Custom Character",
-    type:"custom",
-    image:pendingCustomImage
-  };
+$("newImageBtn").addEventListener("click",()=>{
+  $("imageResult").classList.add("hidden");
+  $("imagePrompt").focus();
+});
 
-  document.getElementById("characterName").value="My Custom Character";
+function renderImageGallery(){
+  const gallery = $("imageGallery");
+  gallery.innerHTML = "";
+  $("galleryEmpty").classList.toggle("hidden",imageHistory.length > 0);
 
-  updateAvatarSelection();
-
-  message("identityMessage","Custom photograph selected. Complete your settings and save.","success");
+  imageHistory.forEach((src,index)=>{
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = "Generated image " + (index+1);
+    img.style.cssText = "width:100%;border-radius:10px;cursor:pointer";
+    img.addEventListener("click",()=>{
+      currentGeneratedImage = src;
+      $("generatedImage").src = src;
+      $("imageResult").classList.remove("hidden");
+    });
+    gallery.appendChild(img);
+  });
 }
 
-function clearCustomAvatar(){
-  pendingCustomImage="";
-
-  document.getElementById("avatarUpload").value="";
-  document.getElementById("customPreviewArea").classList.add("hidden");
-
-  message("uploadMessage","Photograph removed.");
-
-  if(selectedAvatar?.type==="custom")selectedAvatar=null;
-
-  updateAvatarSelection();
+/* IDENTITY STUDIO */
+function identityStorageKey(){
+  return "olakelly_identity_" + (currentUser?.id || currentUser?.username || "user");
 }
 
-function loadIdentityStudio(){
-  renderAvatarChoices();
+function loadSavedIdentity(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(identityStorageKey()) || "null");
+    if(!saved) return;
 
-  const stored=localStorage.getItem(identityStorageKey());
-  savedIdentity=null;
-  pendingCustomImage="";
-
-  document.getElementById("customPreviewArea").classList.add("hidden");
-  document.getElementById("identityConsent").checked=false;
-
-  if(stored){
-    try{
-      savedIdentity=JSON.parse(stored);
-      selectedAvatar=savedIdentity.avatar || null;
-
-      document.getElementById("characterName").value=savedIdentity.characterName || "";
-      document.getElementById("voiceGender").value=savedIdentity.voiceGender || "female";
-      document.getElementById("voiceAccent").value=savedIdentity.voiceAccent || "american";
-      document.getElementById("voiceStyle").value=savedIdentity.voiceStyle || "natural";
-      document.getElementById("identityConsent").checked=!!savedIdentity.consent;
-
-      if(selectedAvatar?.type==="custom" && selectedAvatar.image){
-        pendingCustomImage=selectedAvatar.image;
-        document.getElementById("customPreview").src=pendingCustomImage;
-        document.getElementById("customPreviewArea").classList.remove("hidden");
-      }
-
-    }catch(e){
-      savedIdentity=null;
-    }
-  }else{
-    selectedAvatar=null;
-  }
-
-  updateAvatarSelection();
-  renderSavedIdentity();
+    selectedIdentity = saved;
+    $("identityName").value = saved.name || "";
+    $("voiceGender").value = saved.gender || "female";
+    $("voiceAccent").value = saved.accent || "neutral";
+    $("voiceStyle").value = saved.style || "natural";
+    renderSavedIdentity();
+  }catch(e){}
 }
 
 function renderSavedIdentity(){
-  const area=document.getElementById("savedIdentity");
-  area.innerHTML="";
- const previewImage = document.getElementById("avatarPreviewImage");
-const previewEmoji = document.getElementById("avatarPreviewEmoji");
+  if(!selectedIdentity) return;
+  $("savedIdentityPanel").classList.remove("hidden");
+  $("savedIdentityName").textContent = selectedIdentity.name || "My identity";
 
-if(savedIdentity?.avatar?.type==="custom" && savedIdentity.avatar.image){
-  previewImage.src=savedIdentity.avatar.image;
-  previewImage.style.display="block";
-  previewEmoji.style.display="none";
-  document.getElementById("avatarPreviewMessage").textContent =
-    "Your saved reference photo is ready for movement tracking.";
-}else{
-  previewImage.removeAttribute("src");
-  previewImage.style.display="none";
-  previewEmoji.style.display="block";
-  previewEmoji.textContent=savedIdentity?.avatar?.emoji || "👤";
-  document.getElementById("avatarPreviewMessage").textContent =
-    savedIdentity ? "Sample avatar selected. Upload a photo for a photo preview." :
-    "Save a reference character to see its preview here.";
+  const preview = $("savedIdentityPreview");
+  preview.innerHTML = "";
+
+  if(selectedIdentity.photo){
+    const img = document.createElement("img");
+    img.src = selectedIdentity.photo;
+    img.alt = "Saved reference identity";
+    img.style.cssText = "max-width:180px;max-height:180px;border-radius:50%";
+    preview.appendChild(img);
+    $("avatarPreviewImage").src = selectedIdentity.photo;
+    $("avatarPreviewImage").classList.remove("hidden");
+    $("avatarPreviewEmoji").classList.add("hidden");
+  }else{
+    preview.textContent = selectedIdentity.avatar || "🧑";
+    $("avatarPreviewEmoji").textContent = selectedIdentity.avatar || "🧑";
+    $("avatarPreviewEmoji").classList.remove("hidden");
+    $("avatarPreviewImage").classList.add("hidden");
+  }
+  $("avatarPreviewMessage").textContent = "Identity selected: " + (selectedIdentity.name || "My identity");
 }
 
-  if(!savedIdentity){
-    area.innerHTML="<p class='muted'>You have not saved a character yet.</p>";
+document.querySelectorAll(".avatar-choice").forEach(button=>{
+  button.addEventListener("click",()=>{
+    document.querySelectorAll(".avatar-choice").forEach(b=>b.classList.remove("selected"));
+    button.classList.add("selected");
+    pendingPhoto = null;
+    selectedIdentity = {
+      ...(selectedIdentity || {}),
+      avatar:button.dataset.avatar,
+      photo:null
+    };
+    $("avatarPreviewEmoji").textContent = button.dataset.avatar;
+    $("avatarPreviewEmoji").classList.remove("hidden");
+    $("avatarPreviewImage").classList.add("hidden");
+    $("avatarPreviewMessage").textContent = "Sample avatar selected.";
+  });
+});
+
+$("identityUpload").addEventListener("change",event=>{
+  const file = event.target.files?.[0];
+  if(!file) return;
+
+  if(!file.type.startsWith("image/")){
+    showMessage("identityMessage","Please select an image file.",true);
     return;
   }
 
-  const title=document.createElement("h3");
-  title.textContent=savedIdentity.characterName || "Saved character";
-
-  const details=document.createElement("p");
-  details.className="muted";
-
-  details.textContent=
-    "Avatar: "+(savedIdentity.avatar?.name || "Custom")+
-    " · Voice: "+savedIdentity.voiceGender+
-    " · Accent: "+savedIdentity.voiceAccent+
-    " · Style: "+savedIdentity.voiceStyle;
-
-  area.append(title,details);
-
-  if(savedIdentity.avatar?.type==="custom" && savedIdentity.avatar.image){
-    const img=document.createElement("img");
-    img.className="profile-preview";
-    img.src=savedIdentity.avatar.image;
-    img.alt="Saved custom reference photo";
-    area.append(img);
-
-  }else if(savedIdentity.avatar?.emoji){
-    const icon=document.createElement("div");
-    icon.className="avatar-art";
-    icon.textContent=savedIdentity.avatar.emoji;
-    area.append(icon);
-  }
-
-  const remove=makeButton("Delete saved character",deleteSavedIdentity);
-  area.append(remove);
-}
-
-function saveIdentity(){
-  if(!selectedAvatar){
-    message("identityMessage","Please select a sample avatar or upload a reference photo.","error");
+  if(file.size > 10 * 1024 * 1024){
+    showMessage("identityMessage","Please choose an image smaller than 10 MB.",true);
+    event.target.value = "";
     return;
   }
 
-  if(!document.getElementById("identityConsent").checked){
-    message("identityMessage","Please confirm that you have permission to use this identity.","error");
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    pendingPhoto = reader.result;
+    $("customPreview").src = pendingPhoto;
+    $("customPreviewArea").classList.remove("hidden");
+    showMessage("identityMessage","Photograph loaded. Select Use This Photograph.");
+  };
+  reader.onerror = ()=>showMessage("identityMessage","Unable to read that photograph.",true);
+  reader.readAsDataURL(file);
+});
+
+$("useCustomAvatarBtn").addEventListener("click",()=>{
+  if(!pendingPhoto) return;
+  if(!$("identityConsent").checked){
+    showMessage("identityMessage","Please confirm that you have permission to use this photograph.",true);
     return;
   }
 
-  const profile={
-    characterName:document.getElementById("characterName").value.trim() || "My Character",
-    avatar:selectedAvatar,
-    voiceGender:document.getElementById("voiceGender").value,
-    voiceAccent:document.getElementById("voiceAccent").value,
-    voiceStyle:document.getElementById("voiceStyle").value,
-    consent:true,
-    savedAt:new Date().toISOString()
+  selectedIdentity = {
+    ...(selectedIdentity || {}),
+    photo:pendingPhoto,
+    avatar:null
+  };
+
+  $("avatarPreviewImage").src = pendingPhoto;
+  $("avatarPreviewImage").classList.remove("hidden");
+  $("avatarPreviewEmoji").classList.add("hidden");
+  $("avatarPreviewMessage").textContent = "Uploaded photograph selected.";
+  showMessage("identityMessage","Photograph selected. Save your identity settings.");
+});
+
+$("clearCustomAvatarBtn").addEventListener("click",()=>{
+  pendingPhoto = null;
+  $("identityUpload").value = "";
+  $("customPreviewArea").classList.add("hidden");
+});
+
+$("saveIdentityBtn").addEventListener("click",()=>{
+  if(!$("identityConsent").checked){
+    showMessage("identityMessage","Please confirm that you own the photograph or have permission to use it.",true);
+    return;
+  }
+
+  if(!selectedIdentity){
+    showMessage("identityMessage","Choose an avatar or upload a photograph first.",true);
+    return;
+  }
+
+  const profile = {
+    name:$("identityName").value.trim() || "My identity",
+    gender:$("voiceGender").value,
+    accent:$("voiceAccent").value,
+    style:$("voiceStyle").value,
+    photo:selectedIdentity.photo || null,
+    avatar:selectedIdentity.avatar || "🧑"
   };
 
   try{
     localStorage.setItem(identityStorageKey(),JSON.stringify(profile));
-    savedIdentity=profile;
+    selectedIdentity = profile;
     renderSavedIdentity();
-
-    message("identityMessage","Character profile saved on this device!","success");
-
-  }catch(err){
-    message("identityMessage","Could not save this profile. The photograph may be too large or device storage may be full.","error");
-  }
-}
-
-function deleteSavedIdentity(){
-  if(!confirm("Delete this saved character profile from this device?"))return;
-
-  localStorage.removeItem(identityStorageKey());
-
-  savedIdentity=null;
-  selectedAvatar=null;
-  pendingCustomImage="";
-
-  document.getElementById("identityConsent").checked=false;
-  document.getElementById("customPreviewArea").classList.add("hidden");
-  document.getElementById("avatarUpload").value="";
-
-  renderAvatarChoices();
-  renderSavedIdentity();
-
-  message("identityMessage","Saved character deleted.");
-}
-
-/* LIVE AVATAR CAMERA TRACKING ENGINE */
-
-async function loadFaceTrackingModel(){
-  if(faceLandmarker)return faceLandmarker;
-
-  if(faceLandmarkerLoading){
-    throw new Error("Face tracking is still loading. Please wait.");
-  }
-
-  faceLandmarkerLoading=true;
-
-  try{
-    message("trackingMessage","Downloading the face tracking engine. Please wait...");
-
-    const vision=await import(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/+esm"
-    );
-
-    const fileset=await vision.FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm"
-    );
-
-    faceLandmarker=await vision.FaceLandmarker.createFromOptions(fileset,{
-      baseOptions:{
-        modelAssetPath:
-          "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-        delegate:"GPU"
-      },
-      runningMode:"VIDEO",
-      numFaces:1,
-      outputFaceBlendshapes:true,
-      outputFacialTransformationMatrixes:true
-    });
-
-    return faceLandmarker;
-
+    showMessage("identityMessage","Identity settings saved on this device.");
   }catch(error){
-    faceLandmarker=null;
-    throw new Error(
-      "Could not load the face tracking engine. Check your internet connection and try again."
-    );
-
-  }finally{
-    faceLandmarkerLoading=false;
-  }
-}
-
-async function startCamera(){
-  if(cameraRunning)return;
-
-  const startButton=document.getElementById("startCameraBtn");
-  const stopButton=document.getElementById("stopCameraBtn");
-
-  startButton.disabled=true;
-
-  try{
-    message("cameraStatus","Requesting camera permission...");
-
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      throw new Error("Camera access is unavailable. Open the app using HTTPS in a supported browser.");
-    }
-
-    cameraStream=await navigator.mediaDevices.getUserMedia({
-      audio:false,
-      video:{
-        facingMode:"user",
-        width:{ideal:640},
-        height:{ideal:480}
-      }
-    });
-
-    const video=document.getElementById("cameraVideo");
-    video.srcObject=cameraStream;
-
-    await video.play();
-
-    await loadFaceTrackingModel();
-
-    cameraRunning=true;
-    lastVideoTime=-1;
-
-    startButton.disabled=true;
-    stopButton.disabled=false;
-
-    message("cameraStatus","Camera active. Face tracking is running.","success");
-    message("trackingMessage","Move your head and face naturally to test the tracking.");
-
-    detectFaceFrame();
-
-  }catch(error){
-    stopCamera();
-
-    message("cameraStatus",error.message || "Could not start camera.","error");
-    message("trackingMessage","Camera could not start. Check browser permissions.");
-
-    startButton.disabled=false;
-    stopButton.disabled=true;
-  }
-}
-
-function detectFaceFrame(){
-  if(!cameraRunning)return;
-
-  const video=document.getElementById("cameraVideo");
-  const canvas=document.getElementById("faceCanvas");
-  const ctx=canvas.getContext("2d");
-
-  if(video.readyState>=2 && video.currentTime!==lastVideoTime){
-    lastVideoTime=video.currentTime;
-
-    try{
-      const results=faceLandmarker.detectForVideo(video,performance.now());
-
-      canvas.width=video.videoWidth || 640;
-      canvas.height=video.videoHeight || 480;
-
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-
-      if(results.faceLandmarks && results.faceLandmarks.length>0){
-        const landmarks=results.faceLandmarks[0];
-
-        drawFaceLandmarks(ctx,landmarks,canvas.width,canvas.height);
-        updateFaceReadings(landmarks,results.faceBlendshapes);
-
-      }else{
-        resetFaceReadings();
-      }
-
-    }catch(error){
-      message("trackingMessage","Tracking error. Try restarting the camera.");
-    }
-  }
-
-  cameraAnimationFrame=requestAnimationFrame(detectFaceFrame);
-}
-
-function drawFaceLandmarks(ctx,landmarks,width,height){
-  ctx.fillStyle="#a78bfa";
-
-  for(let i=0;i<landmarks.length;i+=5){
-    const point=landmarks[i];
-
-    ctx.beginPath();
-    ctx.arc(point.x*width,point.y*height,2,0,Math.PI*2);
-    ctx.fill();
-  }
-}
-
-
-function updateFaceReadings(landmarks,blendshapes){
-  document.getElementById("faceStatus").textContent="Detected";
-
-  const nose=landmarks[1] || landmarks[4];
-  let direction="Centre";
-  let tilt=0;
-  let shiftX=0;
-  let shiftY=0;
-
-  if(nose){
-    if(nose.x<0.43){
-      direction="Left";
-      tilt=-12;
-      shiftX=-12;
-    }else if(nose.x>0.57){
-      direction="Right";
-      tilt=12;
-      shiftX=12;
-    }
-
-    if(nose.y<0.38){
-      direction+=" / Up";
-      shiftY=-8;
-    }else if(nose.y>0.62){
-      direction+=" / Down";
-      shiftY=8;
-    }
-  }
-
-  document.getElementById("headStatus").textContent=direction;
-  document.getElementById("avatarHeadMovement").textContent=direction;
-
-  const categories=blendshapes?.[0]?.categories || [];
-
-  const mouthOpen=categories.find(item=>item.categoryName==="jawOpen");
-  const leftBlink=categories.find(item=>item.categoryName==="eyeBlinkLeft");
-  const rightBlink=categories.find(item=>item.categoryName==="eyeBlinkRight");
-
-  const mouthIsOpen=mouthOpen && mouthOpen.score>0.35;
-  const eyesBlinking=
-    (leftBlink && leftBlink.score>0.45) ||
-    (rightBlink && rightBlink.score>0.45);
-
-  document.getElementById("mouthStatus").textContent=
-    mouthIsOpen ? "Open" : "Closed";
-
-  document.getElementById("eyeStatus").textContent=
-    eyesBlinking ? "Blink detected" : "Tracking";
-
-  document.getElementById("avatarMouthMovement").textContent=
-    mouthIsOpen ? "Open" : "Closed";
-
-  document.getElementById("avatarEyeMovement").textContent=
-    eyesBlinking ? "Blinking" : "Open";
-
-  const avatar=document.getElementById("avatarPreviewImage");
-
-  if(avatar && avatar.style.display==="block"){
-    avatar.style.transform=
-      `translate(${shiftX}px,${shiftY}px) rotate(${tilt}deg)`;
-  }
-}
-
-  document.getElementById("faceStatus").textContent="Detected";
-
-  const nose=landmarks[1] || landmarks[4];
-  let direction="Centre";
-  let tilt=0;
-  let shiftX=0;
-  let shiftY=0;
-
-  if(nose){
-    if(nose.x<0.43){
-      direction="Left";
-      tilt=-12;
-      shiftX=-12;
-    }else if(nose.x>0.57){
-      direction="Right";
-      tilt=12;
-      shiftX=12;
-    }
-
-    if(nose.y<0.38){
-      direction+=" / Up";
-      shiftY=-8;
-    }else if(nose.y>0.62){
-      direction+=" / Down";
-      shiftY=8;
-    }
-  }
-
-  document.getElementById("headStatus").textContent=direction;
-  document.getElementById("avatarHeadMovement").textContent=direction;
-
-  const categories=blendshapes?.[0]?.categories || [];
-
-  const mouthOpen=categories.find(item=>item.categoryName==="jawOpen");
-  const leftBlink=categories.find(item=>item.categoryName==="eyeBlinkLeft");
-  const rightBlink=categories.find(item=>item.categoryName==="eyeBlinkRight");
-
-  const mouthIsOpen=mouthOpen && mouthOpen.score>0.35;
-  const eyesBlinking=
-    (leftBlink && leftBlink.score>0.45) ||
-    (rightBlink && rightBlink.score>0.45);
-
-  document.getElementById("mouthStatus").textContent=
-    mouthIsOpen ? "Open" : "Closed";
-
-  document.getElementById("eyeStatus").textContent=
-    eyesBlinking ? "Blink detected" : "Tracking";
-
-  document.getElementById("avatarMouthMovement").textContent=
-    mouthIsOpen ? "Open" : "Closed";
-
-  document.getElementById("avatarEyeMovement").textContent=
-    eyesBlinking ? "Blinking" : "Open";
-
-  const avatar=document.getElementById("avatarPreviewImage");
-
-  if(avatar && avatar.style.display==="block"){
-    avatar.style.transform=
-      `translate(${shiftX}px,${shiftY}px) rotate(${tilt}deg)`;
-  }
-   }
-
-  document.getElementById("headStatus").textContent=direction;
-
-  let mouth="Detected";
-  let eyes="Tracking";
-
-  const categories=blendshapes?.[0]?.categories || [];
-
-  const mouthOpen=categories.find(item=>item.categoryName==="jawOpen");
-  const leftBlink=categories.find(item=>item.categoryName==="eyeBlinkLeft");
-  const rightBlink=categories.find(item=>item.categoryName==="eyeBlinkRight");
-
-  if(mouthOpen && mouthOpen.score>0.35){
-    mouth="Open";
-  }else{
-    mouth="Closed";
-  }
-
-  if(
-    (leftBlink && leftBlink.score>0.45) ||
-    (rightBlink && rightBlink.score>0.45)
-  ){
-    eyes="Blink detected";
-  }
-
-  document.getElementById("mouthStatus").textContent=mouth;
-  document.getElementById("eyeStatus").textContent=eyes;
-}
-
-function resetFaceReadings(){
-  document.getElementById("faceStatus").textContent="Searching";
-  document.getElementById("headStatus").textContent="--";
-  document.getElementById("mouthStatus").textContent="--";
-  document.getElementById("eyeStatus").textContent="--";
-
-  document.getElementById("avatarHeadMovement").textContent="Waiting";
-  document.getElementById("avatarMouthMovement").textContent="Waiting";
-  document.getElementById("avatarEyeMovement").textContent="Waiting";
-
-  const avatar=document.getElementById("avatarPreviewImage");
-  if(avatar)avatar.style.transform="translate(0,0) rotate(0deg)";
-}
-
-function stopCamera(){
-  cameraRunning=false;
-
-  if(cameraAnimationFrame){
-    cancelAnimationFrame(cameraAnimationFrame);
-    cameraAnimationFrame=null;
-  }
-
-  if(cameraStream){
-    cameraStream.getTracks().forEach(track=>track.stop());
-    cameraStream=null;
-  }
-
-  const video=document.getElementById("cameraVideo");
-  if(video){
-    video.pause();
-    video.srcObject=null;
-  }
-
-  const canvas=document.getElementById("faceCanvas");
-  if(canvas){
-    const ctx=canvas.getContext("2d");
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-  }
-
-  const startButton=document.getElementById("startCameraBtn");
-  const stopButton=document.getElementById("stopCameraBtn");
-
-  if(startButton)startButton.disabled=false;
-  if(stopButton)stopButton.disabled=true;
-
-  resetFaceReadings();
-
-  const status=document.getElementById("cameraStatus");
-  if(status)status.textContent="Camera is currently stopped.";
-}
-
-/* ADMIN DASHBOARD */
-
-function openAdmin(){
-  if(!currentUser || currentUser.role!=="admin")return;
-
-  stopCamera();
-
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("studioScreen").classList.add("hidden");
-  document.getElementById("adminScreen").classList.remove("hidden");
-
-  loadUsers();
-}
-
-document.getElementById("createUserForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-
-  const button=e.submitter;
-  button.disabled=true;
-
-  message("createMessage","Creating account...");
-
-  try{
-    const result=await api("/api/admin/users",{
-      method:"POST",
-      body:JSON.stringify({
-        username:document.getElementById("newUsername").value.trim(),
-        password:document.getElementById("newPassword").value
-      })
-    });
-
-    message("createMessage",result.message || "Account created successfully.","success");
-
-    e.target.reset();
-    await loadUsers();
-
-  }catch(err){
-    message("createMessage",err.message,"error");
-  }finally{
-    button.disabled=false;
+    showMessage("identityMessage","Unable to save. The photograph may be too large.",true);
   }
 });
 
-async function loadUsers(){
-  const container=document.getElementById("usersList");
-  container.innerHTML="<p class='muted'>Loading accounts...</p>";
+/* CAMERA AND FACIAL MOVEMENT TEST */
+async function startCamera(){
+  if(cameraStream) return;
 
   try{
-    const data=await api("/api/admin/users");
-    const users=data.users || data;
+    $("cameraStatus").textContent = "Requesting camera permission...";
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user"},
+      audio:false
+    });
 
-    container.innerHTML="";
+    $("cameraVideo").srcObject = cameraStream;
+    await $("cameraVideo").play();
+    $("cameraStatus").textContent = "Camera is running.";
 
-    if(!Array.isArray(users) || users.length===0){
-      container.textContent="No accounts found.";
-      return;
+    try{
+      await initializeFaceTracking();
+    }catch(error){
+      $("cameraStatus").textContent = "Camera is running. Face tracking could not load: " + error.message;
     }
+  }catch(error){
+    cameraStream = null;
+    $("cameraStatus").textContent = "Camera unavailable: " + error.message;
+  }
+}
 
-    for(const user of users){
-      if(user.role==="admin")continue;
+async function initializeFaceTracking(){
+  if(!faceLandmarker){
+    $("trackingMessage").textContent = "Loading facial tracking model...";
 
-      const card=document.createElement("div");
-      card.className="user-card";
+    const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/+esm");
+    const fileset = await vision.FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm"
+    );
 
-      const heading=document.createElement("h3");
-      heading.textContent=user.username;
+    faceLandmarker = await vision.FaceLandmarker.createFromOptions(fileset,{
+      baseOptions:{
+        modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate:"CPU"
+      },
+      runningMode:"VIDEO",
+      numFaces:1
+    });
+  }
 
-      const status=document.createElement("p");
-      status.className="muted";
-      status.textContent="Status: "+(user.status || "active")+
-        " · Device: "+(user.device_bound_at ? "Bound" : "Not bound");
+  trackingActive = true;
+  $("trackingMessage").textContent = "Tracking is active.";
+  trackFace();
+}
 
-      card.append(heading,status);
+function trackFace(){
+  if(!trackingActive || !faceLandmarker) return;
 
-      const permissionTitle=document.createElement("p");
-      permissionTitle.textContent="Feature permissions";
-      card.append(permissionTitle);
+  const video = $("cameraVideo");
+  if(video.readyState >= 2){
+    try{
+      const result = faceLandmarker.detectForVideo(video,performance.now());
+      const face = result.faceLandmarks?.[0];
 
-      const permissionArea=document.createElement("div");
-      permissionArea.innerHTML="<p class='muted'>Loading permissions...</p>";
-      card.append(permissionArea);
+      if(face){
+        const nose = face[1];
+        const mouthTop = face[13];
+        const mouthBottom = face[14];
+        const leftEye = face[159];
+        const rightEye = face[386];
 
-      const actions=document.createElement("div");
-      actions.className="actions";
+        const head = nose ? Math.round(nose.x * 100) : 0;
+        const mouth = mouthTop && mouthBottom ?
+          Math.round(Math.abs(mouthBottom.y-mouthTop.y)*1000) : 0;
+        const eyes = leftEye && rightEye ?
+          Math.round(Math.abs(leftEye.y-rightEye.y)*1000) : 0;
 
-      actions.append(
-        makeButton("Save permissions",()=>savePermissions(user.id,permissionArea)),
-        makeButton(user.status==="suspended"?"Activate":"Suspend",
-          ()=>changeStatus(user.id,user.status==="suspended"?"active":"suspended")),
-        makeButton("Release device",()=>releaseDevice(user.id)),
-        makeButton("Reset password",()=>resetPassword(user.id)),
-        makeButton("Delete account",()=>deleteUser(user.id))
-      );
+        $("faceStatus").textContent = "Face: Detected";
+        $("headStatus").textContent = "Head position: " + head;
+        $("mouthStatus").textContent = "Mouth movement: " + mouth;
+        $("eyeStatus").textContent = "Eye reading: " + eyes;
 
-      card.append(actions);
-      container.append(card);
+        $("avatarHeadMovement").textContent = "Head: " + head;
+        $("avatarMouthMovement").textContent = "Mouth: " + mouth;
+        $("avatarEyeMovement").textContent = "Eyes: " + eyes;
 
-      loadUserPermissions(user.id,permissionArea);
+        const preview = $("avatarPreviewImage");
+        if(!preview.classList.contains("hidden")){
+          preview.style.transform = "translateX(" + ((nose.x-.5)*25) + "px)";
+        }
+      }else{
+        $("faceStatus").textContent = "Face: Not detected";
+      }
+    }catch(error){
+      $("trackingMessage").textContent = "Tracking error: " + error.message;
     }
-
-  }catch(err){
-    container.innerHTML="<p class='error'></p>";
-    container.querySelector("p").textContent=err.message;
   }
+
+  animationFrame = requestAnimationFrame(trackFace);
 }
 
-function makeButton(label,action){
-  const button=document.createElement("button");
-  button.textContent=label;
-  button.onclick=action;
-  return button;
-}
+function stopCamera(){
+  trackingActive = false;
+  if(animationFrame) cancelAnimationFrame(animationFrame);
+  animationFrame = null;
 
-async function loadUserPermissions(userId,area){
-  try{
-    const data=await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions");
-    const saved=data.permissions || data;
-    const enabled=new Set();
-
-    if(Array.isArray(saved)){
-      saved.forEach(p=>{
-        if(typeof p==="string")enabled.add(p);
-        else if(p.enabled===1 || p.enabled===true)enabled.add(p.feature);
-      });
-
-    }else if(saved && typeof saved==="object"){
-      Object.entries(saved).forEach(([key,value])=>{
-        if(value===true || value===1)enabled.add(key);
-      });
-    }
-
-    area.innerHTML="";
-
-    FEATURES.forEach(([key,name])=>{
-      const label=document.createElement("label");
-      label.className="permission";
-
-      const checkbox=document.createElement("input");
-      checkbox.type="checkbox";
-      checkbox.value=key;
-      checkbox.checked=enabled.has(key);
-
-      label.append(checkbox,document.createTextNode(name));
-      area.append(label);
-    });
-
-  }catch(err){
-    area.textContent="Could not load permissions: "+err.message;
+  if(cameraStream){
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream = null;
   }
+
+  if($("cameraVideo")) $("cameraVideo").srcObject = null;
+  if($("cameraStatus")) $("cameraStatus").textContent = "Camera is not running.";
 }
 
-async function savePermissions(userId,area){
-  const permissions=[...area.querySelectorAll("input[type=checkbox]")].map(input=>({
-    feature:input.value,
-    enabled:input.checked
-  }));
+$("startCameraBtn").addEventListener("click",startCamera);
+$("stopCameraBtn").addEventListener("click",stopCamera);
 
-  try{
-    await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions",{
-      method:"POST",
-      body:JSON.stringify({permissions})
-    });
+/* ADMIN DASHBOARD */
+$("openAdminButton").addEventListener("click",openAdminDashboard);
+$("adminBackButton").addEventListener("click",showDashboard);
 
-    alert("Permissions saved successfully.");
-
-  }catch(err){
-    alert(err.message);
-  }
-}
-
-async function changeStatus(userId,status){
-  if(!confirm("Change this account status to "+status+"?"))return;
-
-  try{
-    await api("/api/admin/users/"+encodeURIComponent(userId)+"/status",{
-      method:"PATCH",
-      body:JSON.stringify({status})
-    });
-
-    await loadUsers();
-
-  }catch(err){
-    alert(err.message);
-  }
-}
-
-async function releaseDevice(userId){
-  if(!confirm("Release this account's device lock?"))return;
-
-  try{
-    await api("/api/admin/users/"+encodeURIComponent(userId)+"/release-device",{
-      method:"POST"
-    });
-
-    alert("Device released.");
-    await loadUsers();
-
-  }catch(err){
-    alert(err.message);
-  }
-}
-
-async function resetPassword(userId){
-  const password=prompt("Enter the new password (minimum 12 characters):");
-
-  if(password===null)return;
-
-  if(password.length<12){
-    alert("Password must be at least 12 characters.");
+function openAdminDashboard(){
+  if(!["admin","super_admin"].includes(currentUser?.role)){
+    alert("Administrator access required.");
     return;
   }
 
+  hideAll();
+  $("appScreen").classList.remove("hidden");
+  $("adminDashboard").classList.remove("hidden");
+  loadAdminUsers();
+}
+
+$("createUserForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  const username = $("newUsername").value.trim();
+  const password = $("newPassword").value;
+  const button = $("createUserBtn");
+
+  if(password.length < 12){
+    showMessage("adminMessage","Password must contain at least 12 characters.",true);
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Creating...";
+
   try{
-    await api("/api/admin/users/"+encodeURIComponent(userId)+"/reset-password",{
+    const result = await api("/api/admin/users",{
       method:"POST",
-      body:JSON.stringify({password})
+      body:JSON.stringify({username,password})
     });
 
-    alert("Password reset successfully.");
+    showMessage("adminMessage",result.message || "Account created successfully.");
+    $("createUserForm").reset();
+    await loadAdminUsers();
+  }catch(error){
+    showMessage("adminMessage",error.message,true);
+  }finally{
+    button.disabled = false;
+    button.textContent = "Create Account";
+  }
+});
 
-  }catch(err){
-    alert(err.message);
+$("refreshUsersBtn").addEventListener("click",loadAdminUsers);
+
+async function loadAdminUsers(){
+  const list = $("adminUsersList");
+  list.textContent = "Loading users...";
+
+  try{
+    const result = await api("/api/admin/users");
+    const users = Array.isArray(result) ? result : (result.users || result.data?.users || []);
+
+    list.innerHTML = "";
+
+    if(!users.length){
+      list.textContent = "No users found.";
+      return;
+    }
+
+    users.forEach(user=>{
+      const card = document.createElement("div");
+      card.className = "user-card";
+
+      const name = document.createElement("strong");
+      name.textContent = user.username || "Unnamed user";
+
+      const details = document.createElement("p");
+      details.textContent = "Role: " + (user.role || "user") +
+        " · Status: " + (user.status || (user.active === false ? "Inactive" : "Active"));
+
+      const release = document.createElement("button");
+      release.className = "danger small-btn";
+      release.textContent = "Release Device";
+      release.addEventListener("click",()=>releaseUserDevice(user.id));
+
+      card.append(name,details,release);
+      list.appendChild(card);
+    });
+  }catch(error){
+    list.textContent = "Unable to load users: " + error.message;
   }
 }
 
-async function deleteUser(userId){
-  if(!confirm("Permanently delete this account and its associated data?"))return;
+async function releaseUserDevice(userId){
+  if(!confirm("Release this user's registered device?")) return;
 
   try{
-    await api("/api/admin/users/"+encodeURIComponent(userId),{
-      method:"DELETE"
+    await api("/api/admin/users/" + encodeURIComponent(userId) + "/release-device",{
+      method:"POST",
+      body:JSON.stringify({})
     });
-
-    alert("Account deleted.");
-    await loadUsers();
-
-  }catch(err){
-    alert(err.message);
+    alert("Device released.");
+    loadAdminUsers();
+  }catch(error){
+    alert(error.message);
   }
 }
 
-/* APP START */
+/* NAVIGATION BUTTONS */
+$("backButton").addEventListener("click",backToDashboard);
+$("logoutButton").addEventListener("click",logout);
 
-(async function start(){
-  try{
-    await refreshMe();
-  }catch(e){
-    showLogin();
-  }
-})();
+document.querySelectorAll("[data-feature]").forEach(button=>{
+  button.addEventListener("click",()=>openFeature(button.dataset.feature));
+});
+
+/* START */
+checkSession();
 </script>
 
 </body>

@@ -19,8 +19,8 @@ const FEATURES = [
   "my_projects"
 ];
 
-const IMAGE_MODEL = "fal-ai/flux/dev";
-const FAL_QUEUE_BASE = "https://queue.fal.run/fal-ai/flux";
+const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const DAILY_IMAGE_LIMIT = 10;
 
 async function hash(value) {
   const bytes = new TextEncoder().encode(value);
@@ -141,7 +141,41 @@ async function canUseFeature(user, feature, env) {
   return !!permission && Number(permission.enabled) === 1;
 }
 
-// Submit a text-to-image generation request to fal.ai.
+// Create the daily usage table automatically.
+async function prepareImageUsage(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS ai_usage (
+      usage_date TEXT PRIMARY KEY,
+      image_count INTEGER NOT NULL DEFAULT 0
+    )
+  `).run();
+}
+
+// Reserve one of the app's daily image requests.
+async function reserveImageRequest(env) {
+  await prepareImageUsage(env);
+
+  const date = new Date().toISOString().slice(0, 10);
+
+  const reservation = await env.DB.prepare(`
+    INSERT INTO ai_usage (usage_date, image_count)
+    VALUES (?, 1)
+    ON CONFLICT(usage_date)
+    DO UPDATE SET image_count = image_count + 1
+    WHERE image_count < ?
+    RETURNING image_count
+  `).bind(date, DAILY_IMAGE_LIMIT).first();
+
+  return {
+    allowed: !!reservation,
+    used: reservation ? Number(reservation.image_count) : DAILY_IMAGE_LIMIT,
+    remaining: reservation
+      ? Math.max(0, DAILY_IMAGE_LIMIT - Number(reservation.image_count))
+      : 0
+  };
+}
+
+// Generate an image with Cloudflare Workers AI.
 async function generateImage(request, env, user) {
   if (!(await canUseFeature(user, "ai_image_studio", env))) {
     return json({
@@ -149,16 +183,18 @@ async function generateImage(request, env, user) {
     }, 403);
   }
 
-  if (!env.FAL_KEY) {
+  if (!env.AI || typeof env.AI.run !== "function") {
     return json({
-      error: "Image generation service is not configured."
+      error: "Cloudflare Workers AI is not connected. Check the AI binding."
     }, 503);
   }
 
   const body = await readBody(request);
 
   if (!body || typeof body.prompt !== "string") {
-    return json({ error: "Please enter an image description." }, 400);
+    return json({
+      error: "Please enter an image description."
+    }, 400);
   }
 
   const prompt = body.prompt.trim();
@@ -169,180 +205,71 @@ async function generateImage(request, env, user) {
     }, 400);
   }
 
-  const allowedSizes = [
-    "square",
-    "portrait",
-    "landscape",
-    "portrait_tall"
-  ];
-
-  const selectedSize = allowedSizes.includes(body.size)
-    ? body.size
-    : "square";
-
-  const imageSizes = {
-    square: "square",
-    portrait: "portrait_4_3",
-    landscape: "landscape_4_3",
-    portrait_tall: "portrait_16_9"
-  };
+  let usage;
 
   try {
-    const response = await fetch(
-      `https://queue.fal.run/${IMAGE_MODEL}`,
-      {
-        method: "POST",
-        headers: {
-          "Authorization": `Key ${env.FAL_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          prompt,
-          image_size: imageSizes[selectedSize],
-          num_images: 1,
-          output_format: "jpeg",
-          enable_safety_checker: true
-        })
-      }
-    );
-
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      console.error("FAL SUBMISSION ERROR:", response.status, result);
-
-      return json({
-        error: "fal.ai could not accept the image request. Check your fal.ai account and credits."
-      }, 502);
-    }
-
-    if (!result.request_id) {
-      return json({
-        error: "The image service did not return a request ID."
-      }, 502);
-    }
+    usage = await reserveImageRequest(env);
+  } catch (error) {
+    console.error("IMAGE USAGE ERROR:", error);
 
     return json({
-      success: true,
-      requestId: result.request_id,
-      status: result.status || "IN_QUEUE",
-      message: "Your image request has been submitted."
+      error: "Could not check the daily image allowance."
+    }, 500);
+  }
+
+  if (!usage.allowed) {
+    return json({
+      error: "OLAKELLY DEEPS has reached its daily limit of 10 images. Please try again after the daily reset.",
+      dailyLimit: DAILY_IMAGE_LIMIT,
+      remaining: 0
+    }, 429);
+  }
+
+  try {
+    const result = await env.AI.run(IMAGE_MODEL, {
+      prompt,
+      steps: 4
     });
 
-  } catch (error) {
-    console.error("FAL CONNECTION ERROR:", error);
-
-    return json({
-      error: "Could not connect to the image generation service."
-    }, 502);
-  }
-}
-
-// Check generation progress and retrieve the finished image.
-async function checkImageStatus(request, env, user, requestId) {
-  if (!(await canUseFeature(user, "ai_image_studio", env))) {
-    return json({
-      error: "You do not have permission to use AI Image Studio."
-    }, 403);
-  }
-
-  if (!env.FAL_KEY) {
-    return json({
-      error: "Image generation service is not configured."
-    }, 503);
-  }
-
-  if (!/^[a-zA-Z0-9-]{10,80}$/.test(requestId)) {
-    return json({ error: "Invalid image request ID." }, 400);
-  }
-
-  try {
-    const headers = {
-      "Authorization": `Key ${env.FAL_KEY}`
-    };
-
-    const statusResponse = await fetch(
-      `${FAL_QUEUE_BASE}/requests/${encodeURIComponent(requestId)}/status`,
-      { headers }
-    );
-
-    const statusData = await statusResponse.json().catch(() => ({}));
-
-    if (!statusResponse.ok) {
-      console.error("FAL STATUS ERROR:", statusData);
+    if (!result || typeof result.image !== "string" || !result.image) {
+      console.error("CLOUDFLARE IMAGE RESULT:", result);
 
       return json({
-        error: "Could not check image generation status."
+        error: "The AI service did not return a usable image."
       }, 502);
     }
 
-    if (statusData.status !== "COMPLETED") {
-      return json({
-        success: true,
-        status: statusData.status || "IN_PROGRESS",
-        message: "Your image is still being generated."
-      });
-    }
-
-    if (statusData.error) {
-      return json({
-        success: false,
-        status: "FAILED",
-        error: "Image generation failed. Please try again."
-      }, 502);
-    }
-
-    const resultResponse = await fetch(
-      `${FAL_QUEUE_BASE}/requests/${encodeURIComponent(requestId)}`,
-      { headers }
-    );
-
-    const result = await resultResponse.json().catch(() => ({}));
-
-    if (!resultResponse.ok || !Array.isArray(result.images) ||
-        result.images.length === 0 || !result.images[0].url) {
-      console.error("FAL RESULT ERROR:", result);
-
-      return json({
-        success: false,
-        status: "FAILED",
-        error: "The image service did not return a usable image."
-      }, 502);
-    }
-
-    const images = result.images
-      .filter(item =>
-        item &&
-        typeof item.url === "string" &&
-        item.url.startsWith("https://")
-      )
-      .map(item => ({
-        url: item.url,
-        width: item.width || null,
-        height: item.height || null,
-        contentType: item.content_type || "image/jpeg"
-      }));
-
-    if (!images.length) {
-      return json({
-        success: false,
-        status: "FAILED",
-        error: "No valid image was returned."
-      }, 502);
-    }
+    const imageUrl =
+      "data:image/jpeg;charset=utf-8;base64," + result.image;
 
     return json({
       success: true,
       status: "COMPLETED",
-      prompt: result.prompt || "",
-      images
+      imageUrl,
+      prompt,
+      model: IMAGE_MODEL,
+      usage: {
+        dailyLimit: DAILY_IMAGE_LIMIT,
+        used: usage.used,
+        remaining: usage.remaining
+      },
+      message: "Your image has been generated successfully."
     });
 
   } catch (error) {
-    console.error("FAL STATUS CONNECTION ERROR:", error);
+    console.error("CLOUDFLARE AI IMAGE ERROR:", error);
+
+    const errorText = String(error.message || error);
+
+    if (/429|daily|neuron|quota|limit/i.test(errorText)) {
+      return json({
+        error: "Cloudflare's free AI allowance or capacity limit has been reached. Please try again later."
+      }, 429);
+    }
 
     return json({
-      error: "Could not retrieve the generated image."
+      error: "Cloudflare could not generate this image. Please try again.",
+      details: errorText.slice(0, 300)
     }, 502);
   }
 }
@@ -355,7 +282,9 @@ async function handle(request, env) {
   if (path === "/api/health" && method === "GET") {
     return json({
       status: "online",
-      app: "OLAKELLY DEEPS"
+      app: "OLAKELLY DEEPS",
+      imageProvider: "Cloudflare Workers AI",
+      imageModel: IMAGE_MODEL
     });
   }
 
@@ -497,7 +426,7 @@ async function handle(request, env) {
     return json({ user, permissions });
   }
 
-  // AI Image Studio: submit generation request
+  // AI Image Studio
   if (path === "/api/image/generate" && method === "POST") {
     const user = await currentUser(request, env);
 
@@ -506,19 +435,6 @@ async function handle(request, env) {
     }
 
     return generateImage(request, env, user);
-  }
-
-  // AI Image Studio: check request and retrieve result
-  if (path.startsWith("/api/image/status/") && method === "GET") {
-    const user = await currentUser(request, env);
-
-    if (!user || user.status !== "active") {
-      return json({ error: "Please sign in first." }, 401);
-    }
-
-    const requestId = path.slice("/api/image/status/".length);
-
-    return checkImageStatus(request, env, user, requestId);
   }
 
   // Admin routes
@@ -787,4 +703,3 @@ export default {
     }
   }
 };
-

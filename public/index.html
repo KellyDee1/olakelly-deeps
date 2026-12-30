@@ -1,1182 +1,1327 @@
 
-const json = (data, status = 200, headers = {}) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store",
-      ...headers
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090914">
+<title>OLAKELLY DEEPS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090914;color:#f4f2ff;font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:#8657f5;color:white;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{width:100%;padding:13px;border:1px solid #34304c;border-radius:10px;background:#171528;color:white;margin:7px 0 14px}
+textarea{min-height:100px;resize:vertical}
+label{display:block;color:#c9c4dc;font-size:14px;margin-top:10px}
+.hidden{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:17px 5%;border-bottom:1px solid #25213a}
+header h2{font-size:18px;margin:0;color:#b99aff}
+header small{color:#aaa}
+main{width:min(100% - 28px,900px);margin:25px auto}
+.panel,.tile{background:#151326;border:1px solid #292440;border-radius:16px;padding:20px;margin-bottom:16px}
+.login-panel{max-width:420px;margin:65px auto}
+h1{font-size:25px;color:#c5aaff}
+h2{font-size:21px}
+h3{font-size:17px}
+p{line-height:1.5;color:#bcb7ce}
+.muted{color:#928ca7;font-size:13px}
+.message{font-size:14px;min-height:20px;color:#c5aaff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.tile{text-align:left;min-height:110px;cursor:pointer}
+.tile strong{display:block;margin-bottom:9px}
+.tile span{font-size:13px;color:#aaa}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.small-btn{padding:8px 11px;font-size:12px}
+.secondary{background:#302b45}
+.danger{background:#a43c58}
+.success{background:#247b59}
+.image-box{margin-top:15px;text-align:center}
+.image-box img{max-width:100%;max-height:500px;border-radius:12px}
+.avatar-choice{background:#24203a;border:1px solid #40365d;padding:18px;font-size:30px}
+.avatar-choice.selected{border:2px solid #a98aff}
+video{width:100%;max-height:300px;background:#050509;border-radius:12px}
+#faceCanvas{display:none}
+.user-card{padding:16px;background:#211d34;border:1px solid #393151;border-radius:12px;margin:12px 0}
+.user-card p{margin:5px 0}
+.user-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.user-actions button{flex:1;min-width:115px}
+.permission-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:12px 0}
+.permission-item{display:flex;align-items:center;gap:9px;padding:10px;background:#171528;border-radius:9px}
+.permission-item input{width:auto;margin:0}
+.status-active{color:#75e0a9}
+.status-suspended{color:#ff879b}
+.status-note{border:1px solid #66502b;background:#292216;padding:12px;border-radius:10px;color:#f2d49b;font-size:13px}
+.project-card{background:#211d34;border:1px solid #393151;border-radius:12px;padding:15px;margin:10px 0}
+.project-card h3{margin-top:0}
+.project-card button{margin:4px}
+.platform-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px}
+.platform{background:#24203a;border:1px solid #40365d;padding:13px;text-align:center;border-radius:10px}
+.platform.selected{border:2px solid #a98aff;background:#30264d}
+hr{border:0;border-top:1px solid #302a45;margin:18px 0}
+footer{text-align:center;color:#77718a;font-size:12px;padding:25px}
+.account-result{background:#211d34;border:1px solid #393151;border-radius:12px;padding:15px;margin-top:12px}
+.account-result strong{color:#c5aaff}
+.estimate-result{background:#211d34;border:1px solid #66502b;border-radius:12px;padding:16px;margin-top:12px}
+.estimate-number{font-size:30px;font-weight:bold;color:#75e0a9;margin:8px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h2>OLAKELLY DEEPS</h2>
+    <small>Private AI Identity Platform</small>
+  </div>
+  <button id="logoutButton" class="secondary hidden">Log out</button>
+</header>
+
+<main>
+<section id="loginScreen" class="panel login-panel">
+  <h1>Welcome Back</h1>
+  <p>Sign in to your private OLAKELLY DEEPS account.</p>
+  <form id="loginForm">
+    <label>Username</label>
+    <input id="loginUsername" autocomplete="username" required>
+    <label>Password</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" required>
+    <button id="loginButton" type="submit" style="width:100%">Sign in</button>
+  </form>
+  <p id="loginMessage" class="message"></p>
+</section>
+
+<section id="appScreen" class="hidden">
+  <section id="dashboard">
+    <div class="panel">
+      <h1>Hello, <span id="welcomeName">User</span></h1>
+      <p>Welcome to your private creative space.</p>
+    </div>
+
+    <div id="featureGrid" class="grid">
+      <button class="tile" data-feature="ai_image_studio">
+        <strong>AI Image Studio</strong><span>Create AI images</span>
+      </button>
+      <button class="tile" data-feature="live_avatar">
+        <strong>Identity Studio</strong><span>Manage your reference identity</span>
+      </button>
+      <button class="tile" data-feature="live_avatar">
+        <strong>Camera Tracking</strong><span>Test facial movement tracking</span>
+      </button>
+      <button class="tile" data-feature="ai_video_studio">
+        <strong>AI Video Studio</strong><span>Prepare video projects</span>
+      </button>
+      <button class="tile" data-feature="animation_studio">
+        <strong>Animation Studio</strong><span>Prepare avatar animation projects</span>
+      </button>
+      <button class="tile" data-feature="my_projects">
+        <strong>My Projects</strong><span>View and manage saved projects</span>
+      </button>
+    </div>
+
+    <div id="adminEntry" class="panel hidden">
+      <h3>Administration</h3>
+      <p>Manage accounts and permissions.</p>
+      <button id="openAdminButton">Open Admin Dashboard</button>
+    </div>
+  </section>
+
+  <section id="studioScreen" class="hidden">
+    <button id="backButton" class="secondary">← Back to dashboard</button>
+    <h2 id="studioTitle">Studio</h2>
+
+    <div id="imageStudio" class="panel hidden">
+      <h3>AI Image Studio</h3>
+      <p>Describe the image you want to create.</p>
+      <textarea id="imagePrompt" placeholder="Describe your image..." maxlength="1500"></textarea>
+      <p id="imageUsage" class="muted"></p>
+      <button id="generateImageBtn">Generate Image</button>
+      <p id="imageMessage" class="message"></p>
+      <div id="imageResult" class="image-box hidden">
+        <img id="generatedImage" alt="Generated AI image">
+        <div class="row" style="margin-top:12px">
+          <button id="downloadImageBtn">Download Image</button>
+          <button id="saveImageProjectBtn" class="success">Save to My Projects</button>
+          <button id="newImageBtn" class="secondary">Create Another</button>
+        </div>
+      </div>
+      <hr>
+      <h3>Recent Images</h3>
+      <div id="imageGallery" class="grid"></div>
+      <p id="galleryEmpty" class="muted">Your generated images will appear here.</p>
+    </div>
+
+    <div id="identityStudio" class="panel hidden">
+      <h3>Reference Identity Studio</h3>
+      <p>Choose a sample avatar or upload a photograph you have permission to use.</p>
+      <div id="avatarChoices" class="grid">
+        <button class="avatar-choice" data-avatar="👨">👨</button>
+        <button class="avatar-choice" data-avatar="👩">👩</button>
+        <button class="avatar-choice" data-avatar="🧑">🧑</button>
+        <button class="avatar-choice" data-avatar="👴">👴</button>
+      </div>
+
+      <label>Upload reference photograph</label>
+      <input id="identityUpload" type="file" accept="image/*">
+      <div id="customPreviewArea" class="image-box hidden">
+        <img id="customPreview" alt="Uploaded reference photograph">
+        <button id="useCustomAvatarBtn">Use This Photograph</button>
+        <button id="clearCustomAvatarBtn" class="secondary">Clear</button>
+      </div>
+
+      <hr>
+      <h3>Identity Settings</h3>
+      <label>Identity name</label>
+      <input id="identityName" placeholder="My identity">
+      <label>Voice gender preference</label>
+      <select id="voiceGender">
+        <option value="female">Female</option>
+        <option value="male">Male</option>
+        <option value="neutral">Neutral</option>
+      </select>
+      <label>Voice accent preference</label>
+      <select id="voiceAccent">
+        <option value="neutral">Neutral</option>
+        <option value="nigerian">Nigerian</option>
+        <option value="british">British</option>
+        <option value="american">American</option>
+      </select>
+      <label>Voice style</label>
+      <select id="voiceStyle">
+        <option value="natural">Natural</option>
+        <option value="soft">Soft</option>
+        <option value="deep">Deep</option>
+        <option value="energetic">Energetic</option>
+      </select>
+      <label>
+        <input id="identityConsent" type="checkbox" style="width:auto;margin-right:8px">
+        I own this photograph or have permission to use it.
+      </label>
+      <button id="saveIdentityBtn">Save Identity Settings</button>
+      <p id="identityMessage" class="message"></p>
+
+      <div id="savedIdentityPanel" class="panel hidden">
+        <h3>Saved Identity</h3>
+        <p id="savedIdentityName"></p>
+        <div id="savedIdentityPreview" class="image-box"></div>
+      </div>
+
+      <hr>
+      <h3>Camera Movement Test</h3>
+      <p class="muted">This tracks facial movement locally in your browser. It does not replace your camera feed in other applications.</p>
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <canvas id="faceCanvas"></canvas>
+      <div class="row">
+        <button id="startCameraBtn">Start Camera</button>
+        <button id="stopCameraBtn" class="danger">Stop Camera</button>
+      </div>
+      <p id="cameraStatus" class="message">Camera is not running.</p>
+      <div class="panel">
+        <h3>Tracking Readings</h3>
+        <p id="faceStatus">Face: Waiting</p>
+        <p id="headStatus">Head movement: Waiting</p>
+        <p id="mouthStatus">Mouth movement: Waiting</p>
+        <p id="eyeStatus">Eye movement: Waiting</p>
+        <p id="trackingMessage" class="muted"></p>
+      </div>
+      <div class="panel" style="text-align:center">
+        <h3>Avatar Preview</h3>
+        <div id="avatarPreviewEmoji" style="font-size:65px">🧑</div>
+        <img id="avatarPreviewImage" class="hidden" alt="Avatar preview" style="max-width:180px;max-height:180px;border-radius:50%">
+        <p id="avatarHeadMovement">Head: Waiting</p>
+        <p id="avatarMouthMovement">Mouth: Waiting</p>
+        <p id="avatarEyeMovement">Eyes: Waiting</p>
+        <p id="avatarPreviewMessage" class="muted">Choose an identity to preview.</p>
+      </div>
+    </div>
+
+    <div id="videoStudio" class="panel hidden">
+      <h3>AI Video Studio</h3>
+      <p>Create and organise ideas for your AI video projects.</p>
+
+      <div class="status-note">
+        Free-first mode: check your Magic Hour account and estimate video costs before deciding whether to generate. Checking your balance and requesting an estimate do not spend credits.
+      </div>
+
+      <div class="panel">
+        <h3>Magic Hour Account</h3>
+        <p>Check your available video credits and account plan.</p>
+        <button id="checkVideoCreditsBtn" class="success">Check Magic Hour Credits</button>
+        <p id="videoAccountMessage" class="message">Your account has not been checked yet.</p>
+        <div id="videoAccountResult" class="account-result hidden">
+          <p><strong>Provider:</strong> Magic Hour</p>
+          <p><strong>Plan:</strong> <span id="videoAccountTier">—</span></p>
+          <p><strong>Available credits:</strong> <span id="videoAccountCredits">—</span></p>
+          <p><strong>Auto Reload:</strong> <span id="videoAccountReload">—</span></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Video Cost Estimator</h3>
+        <p>Check the Magic Hour cost for a 5-second video using LTX 2.5 at 480p.</p>
+        <p class="muted">This estimate is for the current test configuration. It does not create a video or spend credits.</p>
+        <button id="estimateVideoCostBtn">Check Video Generation Cost</button>
+        <p id="videoEstimateMessage" class="message">No cost estimate has been requested yet.</p>
+        <div id="videoEstimateResult" class="estimate-result hidden">
+          <p><strong>Provider:</strong> Magic Hour</p>
+          <p><strong>Model:</strong> LTX 2.5</p>
+          <p><strong>Duration:</strong> 5 seconds</p>
+          <p><strong>Resolution:</strong> 480p</p>
+          <div class="estimate-number"><span id="videoEstimatedCredits">—</span> credits</div>
+          <p id="videoEstimateSafety" class="muted">Estimate only. No credits have been spent.</p>
+        </div>
+      </div>
+
+      <hr>
+      <h3>Video Project Setup</h3>
+      <label>Video project name</label>
+      <input id="videoProjectName" placeholder="My video project">
+      <label>Describe your video</label>
+      <textarea id="videoPrompt" maxlength="2000" placeholder="Describe the scene, subject, movement and visual style..."></textarea>
+      <label>Video orientation</label>
+      <select id="videoOrientation">
+        <option value="Portrait 9:16">Portrait 9:16</option>
+        <option value="Landscape 16:9">Landscape 16:9</option>
+        <option value="Square 1:1">Square 1:1</option>
+      </select>
+      <label>Target duration</label>
+      <select id="videoDuration">
+        <option value="5 seconds">5 seconds</option>
+        <option value="10 seconds">10 seconds</option>
+        <option value="15 seconds">15 seconds</option>
+        <option value="30 seconds">30 seconds</option>
+      </select>
+      <button id="saveVideoProjectBtn">Save Video Project</button>
+      <p id="videoMessage" class="message"></p>
+    </div>
+
+    <div id="animationStudio" class="panel hidden">
+      <h3>Animation Studio</h3>
+      <p>Prepare an animation project for your saved identity.</p>
+      <div class="status-note">Free-first mode: this is a project setup workspace, not a connected AI animation generator. No finished animation is being created yet.</div>
+      <div class="panel" style="text-align:center">
+        <div id="animationAvatar" style="font-size:75px">🧑</div>
+        <p id="animationIdentityName">No saved identity selected</p>
+      </div>
+      <label>Animation project name</label>
+      <input id="animationProjectName" placeholder="My avatar animation">
+      <label>Movement style</label>
+      <select id="animationMovement">
+        <option value="Natural head movement">Natural head movement</option>
+        <option value="Talking and lip-sync">Talking and lip-sync</option>
+        <option value="Blinking and expressions">Blinking and expressions</option>
+        <option value="Full body movement">Full body movement</option>
+      </select>
+      <label>Animation description</label>
+      <textarea id="animationPrompt" placeholder="Describe the animation you want..."></textarea>
+      <button id="saveAnimationProjectBtn">Save Animation Project</button>
+      <p id="animationMessage" class="message"></p>
+    </div>
+
+    <div id="liveAvatarStudio" class="panel hidden">
+      <h3>Live Avatar</h3>
+      <p>Choose the platform you want to use with your AI identity.</p>
+      <div class="status-note">Platform selection does not connect to these apps or replace their camera feed. Actual external-app camera integration requires compatible device-level technology and platform support.</div>
+      <div id="platformChoices" class="platform-grid">
+        <button class="platform" data-platform="WhatsApp">WhatsApp</button>
+        <button class="platform" data-platform="Instagram">Instagram</button>
+        <button class="platform" data-platform="Facebook">Facebook</button>
+        <button class="platform" data-platform="Google Meet">Google Meet</button>
+        <button class="platform" data-platform="Signal">Signal</button>
+        <button class="platform" data-platform="Zangi">Zangi</button>
+      </div>
+      <p id="selectedPlatformMessage" class="message">Choose a platform.</p>
+      <hr>
+      <h3>Identity connection</h3>
+      <p id="liveIdentityStatus" class="muted">Save an identity in Identity Studio first.</p>
+      <button id="openIdentityFromLive" class="secondary">Open Identity Studio</button>
+    </div>
+
+    <div id="projectsStudio" class="panel hidden">
+      <h3>My Projects</h3>
+      <p>Your saved project records on this device.</p>
+      <p class="muted">Projects are currently stored in this browser's local storage. They are not yet synced to cloud storage or other devices.</p>
+      <button id="refreshProjectsBtn" class="secondary">Refresh Projects</button>
+      <div id="projectsList"></div>
+      <p id="projectsEmpty" class="muted">No projects saved yet.</p>
+    </div>
+  </section>
+
+  <section id="adminDashboard" class="hidden">
+    <button id="adminBackButton" class="secondary">← Back to dashboard</button>
+    <h2>Admin Dashboard</h2>
+    <div class="panel">
+      <h3>Create User Account</h3>
+      <form id="createUserForm">
+        <label>Username</label>
+        <input id="newUsername" required minlength="3">
+        <label>Temporary password (minimum 12 characters)</label>
+        <input id="newPassword" type="password" required minlength="12">
+        <button id="createUserBtn" type="submit">Create Account</button>
+      </form>
+      <p id="adminMessage" class="message"></p>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <h3>Registered Users</h3>
+        <button id="refreshUsersBtn" class="secondary small-btn">Refresh</button>
+      </div>
+      <div id="adminUsersList"></div>
+    </div>
+  </section>
+</section>
+</main>
+
+<footer>OLAKELLY DEEPS · Private AI Identity Platform</footer>
+
+<script>
+"use strict";
+
+const API="";
+const FEATURES=["ai_image_studio","ai_video_studio","animation_studio","live_avatar","my_projects"];
+const FEATURE_LABELS={
+  ai_image_studio:"AI Image Studio",
+  ai_video_studio:"AI Video Studio",
+  animation_studio:"Animation Studio",
+  live_avatar:"Identity Studio and Camera Tracking",
+  my_projects:"My Projects"
+};
+
+let currentUser=null,currentPermissions=[];
+let cameraStream=null,faceLandmarker=null,trackingActive=false,animationFrame=null;
+let selectedIdentity=null,pendingPhoto=null,imageHistory=[],currentGeneratedImage="";
+let selectedPlatform="";
+
+const $=id=>document.getElementById(id);
+
+function showMessage(id,message,isError=false){
+  const element=$(id);
+  if(element){
+    element.textContent=message;
+    element.style.color=isError?"#ff879b":"#c5aaff";
+  }
+}
+
+async function api(path,options={}){
+  const response=await fetch(API+path,{
+    credentials:"include",
+    ...options,
+    headers:{
+      ...(options.body?{"Content-Type":"application/json"}:{}),
+      ...(options.headers||{})
     }
   });
-
-const randomId = () => crypto.randomUUID();
-
-const FEATURES = [
-  "ai_image_studio",
-  "ai_video_studio",
-  "animation_studio",
-  "live_avatar",
-  "my_projects"
-];
-
-const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-const DAILY_IMAGE_LIMIT = 10;
-const MAGIC_HOUR_API = "https://api.magichour.ai";
-
-const VIDEO_MODEL = "ltx-2.5";
-const VIDEO_DURATION = 5;
-const VIDEO_RESOLUTION = "480p";
-const VIDEO_ASPECT_RATIO = "16:9";
-
-// Prevent accidental repeated video submissions.
-// One generation request per user per 60 seconds.
-async function reserveVideoRequest(env, userId) {
-  await env.DB.prepare(`
-    CREATE TABLE IF NOT EXISTS video_generation_limits (
-      user_id TEXT PRIMARY KEY,
-      last_request_at TEXT NOT NULL
-    )
-  `).run();
-
-  const result = await env.DB.prepare(`
-    INSERT INTO video_generation_limits (user_id, last_request_at)
-    VALUES (?, datetime('now'))
-    ON CONFLICT(user_id)
-    DO UPDATE SET last_request_at = datetime('now')
-    WHERE last_request_at <= datetime('now', '-60 seconds')
-    RETURNING user_id
-  `).bind(userId).first();
-
-  return !!result;
+  let data={};
+  try{data=await response.json();}catch(e){}
+  if(!response.ok){
+    const message=data.details
+      ?(data.error||data.message||"Request failed")+" — "+data.details
+      :(data.error||data.message||"Request failed ("+response.status+")");
+    throw new Error(message);
+  }
+  return data;
 }
 
-async function hash(value) {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-
-  return Array.from(new Uint8Array(digest))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
+function getDeviceId(){
+  let id=localStorage.getItem("olakelly_device_id");
+  if(!id){
+    id="device-"+crypto.randomUUID();
+    localStorage.setItem("olakelly_device_id",id);
+  }
+  return id;
 }
 
-async function passwordHash(password, salt = crypto.randomUUID()) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    "PBKDF2",
-    false,
-    ["deriveBits"]
+function hideAll(){
+  [
+    "loginScreen","appScreen","dashboard","studioScreen","adminDashboard",
+    "imageStudio","identityStudio","placeholderStudio","videoStudio",
+    "animationStudio","liveAvatarStudio","projectsStudio"
+  ].forEach(id=>$(id)?.classList.add("hidden"));
+}
+
+function showLogin(){
+  stopCamera();
+  hideAll();
+  $("loginScreen").classList.remove("hidden");
+  $("logoutButton").classList.add("hidden");
+}
+
+function showDashboard(){
+  stopCamera();
+  hideAll();
+  $("appScreen").classList.remove("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("logoutButton").classList.remove("hidden");
+}
+
+function hasPermission(feature){
+  if(!currentUser)return false;
+  if(currentUser.role==="admin"||currentUser.role==="super_admin")return true;
+  if(!Array.isArray(currentPermissions))return false;
+  const item=currentPermissions.find(p=>
+    typeof p==="string"?p===feature:p&&p.feature===feature
   );
-
-  const bits = await crypto.subtle.deriveBits({
-    name: "PBKDF2",
-    salt: new TextEncoder().encode(salt),
-    iterations: 100000,
-    hash: "SHA-256"
-  }, key, 256);
-
-  const result = Array.from(new Uint8Array(bits))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  return `${salt}.${result}`;
+  if(!item)return false;
+  return typeof item==="string"||item.enabled===true||item.enabled===1;
 }
 
-async function checkPassword(password, stored) {
-  const [salt] = (stored || "").split(".");
-  if (!salt) return false;
-
-  return (await passwordHash(password, salt)) === stored;
+function renderDashboard(){
+  $("welcomeName").textContent=currentUser?.username||"User";
+  $("adminEntry").classList.toggle(
+    "hidden",!["admin","super_admin"].includes(currentUser?.role)
+  );
+  document.querySelectorAll("[data-feature]").forEach(button=>{
+    button.classList.toggle("hidden",!hasPermission(button.dataset.feature));
+  });
 }
 
-async function readBody(request) {
-  try {
-    return await request.json();
-  } catch {
-    return null;
+function openFeature(feature){
+  if(!hasPermission(feature)){
+    alert("This feature is not enabled for your account.");
+    return;
   }
-}
+  stopCamera();
+  hideAll();
+  $("appScreen").classList.remove("hidden");
+  $("studioScreen").classList.remove("hidden");
 
-function cookie(value) {
-  return `deeps_session=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`;
-}
-
-function getCookie(request) {
-  const item = (request.headers.get("Cookie") || "")
-    .split(";")
-    .map(x => x.trim())
-    .find(x => x.startsWith("deeps_session="));
-
-  return item ? item.split("=").slice(1).join("=") : null;
-}
-
-async function currentUser(request, env) {
-  const sid = getCookie(request);
-  if (!sid) return null;
-
-  const session = await env.DB.prepare(
-    `SELECT user_id FROM sessions
-     WHERE id = ? AND expires_at > datetime('now')`
-  ).bind(sid).first();
-
-  if (!session) return null;
-
-  return await env.DB.prepare(
-    "SELECT id, username, role, status FROM users WHERE id = ?"
-  ).bind(session.user_id).first();
-}
-
-async function requireAdmin(request, env) {
-  const user = await currentUser(request, env);
-
-  return user && user.role === "admin" && user.status === "active"
-    ? user
-    : null;
-}
-
-async function createSession(user, deviceHash, env) {
-  const sid = randomId() + randomId();
-
-  await env.DB.prepare(
-    `INSERT INTO sessions
-     (id, user_id, device_key_hash, expires_at)
-     VALUES (?, ?, ?, datetime('now', '+7 days'))`
-  ).bind(sid, user.id, deviceHash).run();
-
-  return sid;
-}
-
-async function getPermissions(userId, env) {
-  const result = await env.DB.prepare(
-    `SELECT id, user_id, feature, enabled
-     FROM permissions
-     WHERE user_id = ?
-     ORDER BY feature`
-  ).bind(userId).all();
-
-  return result.results || [];
-}
-
-async function canUseFeature(user, feature, env) {
-  if (!user || user.status !== "active") return false;
-  if (user.role === "admin") return true;
-
-  const permission = await env.DB.prepare(
-    `SELECT enabled FROM permissions
-     WHERE user_id = ? AND feature = ?`
-  ).bind(user.id, feature).first();
-
-  return !!permission && Number(permission.enabled) === 1;
-}
-
-async function prepareImageUsage(env) {
-  await env.DB.prepare(`
-    CREATE TABLE IF NOT EXISTS ai_usage (
-      usage_date TEXT PRIMARY KEY,
-      image_count INTEGER NOT NULL DEFAULT 0
-    )
-  `).run();
-}
-
-async function reserveImageRequest(env) {
-  await prepareImageUsage(env);
-
-  const date = new Date().toISOString().slice(0, 10);
-
-  const reservation = await env.DB.prepare(`
-    INSERT INTO ai_usage (usage_date, image_count)
-    VALUES (?, 1)
-    ON CONFLICT(usage_date)
-    DO UPDATE SET image_count = image_count + 1
-    WHERE image_count < ?
-    RETURNING image_count
-  `).bind(date, DAILY_IMAGE_LIMIT).first();
-
-  return {
-    allowed: !!reservation,
-    used: reservation ? Number(reservation.image_count) : DAILY_IMAGE_LIMIT,
-    remaining: reservation
-      ? Math.max(0, DAILY_IMAGE_LIMIT - Number(reservation.image_count))
-      : 0
+  const screens={
+    ai_image_studio:["AI Image Studio","imageStudio"],
+    live_avatar:["Identity Studio","identityStudio"],
+    ai_video_studio:["AI Video Studio","videoStudio"],
+    animation_studio:["Animation Studio","animationStudio"],
+    my_projects:["My Projects","projectsStudio"],
+    live_avatar_call:["Live Avatar","liveAvatarStudio"]
   };
+  const item=screens[feature];
+  if(item){
+    $("studioTitle").textContent=item[0];
+    $(item[1]).classList.remove("hidden");
+  }
+  if(feature==="ai_image_studio")loadImageUsage();
+  if(feature==="live_avatar")loadSavedIdentity();
+  if(feature==="animation_studio")loadAnimationIdentity();
+  if(feature==="my_projects")renderProjects();
+  if(feature==="live_avatar_call")refreshLiveIdentity();
 }
 
-async function generateImage(request, env, user) {
-  if (!(await canUseFeature(user, "ai_image_studio", env))) {
-    return json({
-      error: "You do not have permission to use AI Image Studio."
-    }, 403);
+document.querySelectorAll("[data-feature]").forEach(button=>{
+  button.addEventListener("click",()=>openFeature(button.dataset.feature));
+});
+
+/* LOGIN */
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const username=$("loginUsername").value.trim();
+  const password=$("loginPassword").value;
+  const button=$("loginButton");
+  if(!username||!password){
+    showMessage("loginMessage","Enter your username and password.",true);
+    return;
   }
-
-  if (!env.AI || typeof env.AI.run !== "function") {
-    return json({
-      error: "Cloudflare Workers AI is not connected. Check the AI binding."
-    }, 503);
-  }
-
-  const body = await readBody(request);
-
-  if (!body || typeof body.prompt !== "string") {
-    return json({
-      error: "Please enter an image description."
-    }, 400);
-  }
-
-  const prompt = body.prompt.trim();
-
-  if (!prompt || prompt.length > 1000) {
-    return json({
-      error: "Your image description must be between 1 and 1000 characters."
-    }, 400);
-  }
-
-  let usage;
-
-  try {
-    usage = await reserveImageRequest(env);
-  } catch (error) {
-    console.error("IMAGE USAGE ERROR:", error);
-
-    return json({
-      error: "Could not check the daily image allowance."
-    }, 500);
-  }
-
-  if (!usage.allowed) {
-    return json({
-      error: "OLAKELLY DEEPS has reached its daily limit of 10 images. Please try again after the daily reset.",
-      dailyLimit: DAILY_IMAGE_LIMIT,
-      remaining: 0
-    }, 429);
-  }
-
-  try {
-    const result = await env.AI.run(IMAGE_MODEL, {
-      prompt,
-      steps: 4
+  button.disabled=true;
+  button.textContent="Signing in...";
+  showMessage("loginMessage","Checking your account...");
+  try{
+    const result=await api("/api/login",{
+      method:"POST",
+      body:JSON.stringify({username,password,deviceId:getDeviceId()})
     });
+    if(result.success===false)throw new Error(result.error||"Sign-in failed.");
+    const me=await api("/api/me");
+    currentUser=me.user||result.user;
+    currentPermissions=me.permissions||currentUser?.permissions||[];
+    if(!currentUser)throw new Error("Account information was not returned.");
+    $("loginPassword").value="";
+    showDashboard();
+    renderDashboard();
+  }catch(error){
+    showMessage("loginMessage",error.message||"Unable to sign in.",true);
+  }finally{
+    button.disabled=false;
+    button.textContent="Sign in";
+  }
+});
 
-    if (!result || typeof result.image !== "string" || !result.image) {
-      console.error("CLOUDFLARE IMAGE RESULT:", result);
+async function checkSession(){
+  try{
+    const me=await api("/api/me");
+    if(me&&me.user){
+      currentUser=me.user;
+      currentPermissions=me.permissions||me.user.permissions||[];
+      showDashboard();
+      renderDashboard();
+    }else showLogin();
+  }catch(e){showLogin();}
+}
 
-      return json({
-        error: "The AI service did not return a usable image."
-      }, 502);
+async function logout(){
+  stopCamera();
+  try{await api("/api/logout",{method:"POST"});}catch(e){}
+  currentUser=null;
+  currentPermissions=[];
+  showLogin();
+  $("loginUsername").value="";
+  $("loginPassword").value="";
+  showMessage("loginMessage","You have been signed out.");
+}
+
+/* MAGIC HOUR ACCOUNT CHECK */
+$("checkVideoCreditsBtn").addEventListener("click",async()=>{
+  const button=$("checkVideoCreditsBtn");
+  const resultBox=$("videoAccountResult");
+
+  button.disabled=true;
+  button.textContent="Checking account...";
+  resultBox.classList.add("hidden");
+  showMessage("videoAccountMessage","Connecting securely to Magic Hour...");
+
+  try{
+    const result=await api("/api/video/account");
+
+    if(result.success===false){
+      throw new Error(result.message||result.error||"Magic Hour account check failed.");
     }
 
-    const imageUrl =
-      "data:image/jpeg;charset=utf-8;base64," + result.image;
+    $("videoAccountTier").textContent=result.tier||"Not provided";
+    $("videoAccountCredits").textContent=
+      result.credits===undefined||result.credits===null
+        ?"Not provided"
+        :Number(result.credits).toLocaleString();
+    $("videoAccountReload").textContent=
+      result.autoReload===true?"On":
+      result.autoReload===false?"Off":
+      "Not provided";
 
-    return json({
-      success: true,
-      status: "COMPLETED",
-      imageUrl,
-      prompt,
-      model: IMAGE_MODEL,
-      usage: {
-        dailyLimit: DAILY_IMAGE_LIMIT,
-        used: usage.used,
-        remaining: usage.remaining
+    resultBox.classList.remove("hidden");
+    showMessage(
+      "videoAccountMessage",
+      result.message||"Magic Hour account information received successfully."
+    );
+  }catch(error){
+    showMessage(
+      "videoAccountMessage",
+      error.message||"Unable to check Magic Hour account.",
+      true
+    );
+  }finally{
+    button.disabled=false;
+    button.textContent="Check Magic Hour Credits";
+  }
+});
+
+/* MAGIC HOUR VIDEO COST ESTIMATE */
+$("estimateVideoCostBtn").addEventListener("click",async()=>{
+  const button=$("estimateVideoCostBtn");
+  const resultBox=$("videoEstimateResult");
+
+  button.disabled=true;
+  button.textContent="Checking estimated cost...";
+  resultBox.classList.add("hidden");
+  showMessage("videoEstimateMessage","Requesting a cost estimate from Magic Hour...");
+
+  try{
+    const result=await api("/api/video/estimate");
+
+    if(result.success!==true){
+      throw new Error(result.error||result.message||"Video cost estimate failed.");
+    }
+
+    const credits=Number(result.estimatedCredits);
+
+    if(!Number.isFinite(credits)||credits<0){
+      throw new Error("Magic Hour returned an invalid credit estimate.");
+    }
+
+    $("videoEstimatedCredits").textContent=credits.toLocaleString();
+    $("videoEstimateSafety").textContent=
+      result.message||"Estimate only. No credits have been spent.";
+
+    resultBox.classList.remove("hidden");
+
+    showMessage(
+      "videoEstimateMessage",
+      "Cost estimate received successfully. No video was generated and no credits were spent."
+    );
+  }catch(error){
+    showMessage(
+      "videoEstimateMessage",
+      error.message||"Unable to estimate video cost.",
+      true
+    );
+  }finally{
+    button.disabled=false;
+    button.textContent="Check Video Generation Cost";
+  }
+});
+
+/* LOCAL PROJECT STORAGE */
+function projectStorageKey(){
+  return "olakelly_projects_"+(currentUser?.id||currentUser?.username||"user");
+}
+
+function getProjects(){
+  try{
+    const value=JSON.parse(localStorage.getItem(projectStorageKey())||"[]");
+    return Array.isArray(value)?value:[];
+  }catch(e){return [];}
+}
+
+function saveProject(project){
+  const projects=getProjects();
+  projects.unshift({
+    id:crypto.randomUUID(),
+    createdAt:new Date().toISOString(),
+    ...project
+  });
+  try{
+    localStorage.setItem(projectStorageKey(),JSON.stringify(projects.slice(0,100)));
+    return true;
+  }catch(error){
+    throw new Error("Browser storage is full. Try removing old projects or saving without large images.");
+  }
+}
+
+function renderProjects(){
+  const list=$("projectsList");
+  const projects=getProjects();
+  list.innerHTML="";
+  $("projectsEmpty").classList.toggle("hidden",projects.length>0);
+  projects.forEach(project=>{
+    const card=document.createElement("div");
+    card.className="project-card";
+    const title=document.createElement("h3");
+    title.textContent=project.name||"Untitled project";
+    const type=document.createElement("p");
+    type.textContent="Type: "+(project.type||"Project");
+    const date=document.createElement("p");
+    date.className="muted";
+    date.textContent="Saved: "+new Date(project.createdAt).toLocaleString();
+    const description=document.createElement("p");
+    description.textContent=project.description||"No description";
+    card.append(title,type,date,description);
+    if(project.image){
+      const img=document.createElement("img");
+      img.src=project.image;
+      img.alt="Saved project image";
+      img.style.cssText="max-width:100%;max-height:220px;border-radius:10px";
+      card.appendChild(img);
+    }
+    const remove=document.createElement("button");
+    remove.className="danger small-btn";
+    remove.textContent="Delete Project";
+    remove.addEventListener("click",()=>{
+      if(!confirm("Delete this project from this device?"))return;
+      localStorage.setItem(projectStorageKey(),JSON.stringify(
+        getProjects().filter(p=>p.id!==project.id)
+      ));
+      renderProjects();
+    });
+    card.appendChild(remove);
+    list.appendChild(card);
+  });
+}
+
+$("refreshProjectsBtn").addEventListener("click",renderProjects);
+
+/* IMAGE STUDIO */
+async function loadImageUsage(){
+  $("imageUsage").textContent="Daily image generation limit applies.";
+}
+
+$("generateImageBtn").addEventListener("click",async()=>{
+  const prompt=$("imagePrompt").value.trim();
+  if(!prompt){
+    showMessage("imageMessage","Please describe the image first.",true);
+    return;
+  }
+  const button=$("generateImageBtn");
+  button.disabled=true;
+  button.textContent="Generating...";
+  $("imageResult").classList.add("hidden");
+  showMessage("imageMessage","Creating your image. Please wait...");
+  try{
+    const result=await api("/api/image/generate",{
+      method:"POST",body:JSON.stringify({prompt})
+    });
+    let image=result.imageUrl||result.image||result.url||
+      result.data?.imageUrl||result.data?.image||"";
+    if(!image&&result.base64)image="data:image/png;base64,"+result.base64;
+    if(!image&&result.data?.base64)image="data:image/png;base64,"+result.data.base64;
+    if(!image)throw new Error(result.error||"The server did not return an image.");
+    currentGeneratedImage=image;
+    $("generatedImage").src=image;
+    $("imageResult").classList.remove("hidden");
+    showMessage("imageMessage","Your image is ready.");
+    imageHistory.unshift(image);
+    renderImageGallery();
+    if(result.usage)$("imageUsage").textContent="Usage: "+JSON.stringify(result.usage);
+  }catch(error){
+    showMessage("imageMessage",error.message,true);
+  }finally{
+    button.disabled=false;
+    button.textContent="Generate Image";
+  }
+});
+
+$("downloadImageBtn").addEventListener("click",()=>{
+  if(!currentGeneratedImage)return;
+  const link=document.createElement("a");
+  link.href=currentGeneratedImage;
+  link.download="olakelly-deeps-image.png";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+});
+
+$("saveImageProjectBtn").addEventListener("click",()=>{
+  if(!currentGeneratedImage)return;
+  try{
+    saveProject({
+      type:"AI Image",
+      name:"AI Image "+new Date().toLocaleString(),
+      description:$("imagePrompt").value.trim(),
+      image:currentGeneratedImage
+    });
+    showMessage("imageMessage","Image project saved on this device.");
+  }catch(error){showMessage("imageMessage",error.message,true);}
+});
+
+$("newImageBtn").addEventListener("click",()=>{
+  $("imageResult").classList.add("hidden");
+  $("imagePrompt").focus();
+});
+
+function renderImageGallery(){
+  const gallery=$("imageGallery");
+  gallery.innerHTML="";
+  $("galleryEmpty").classList.toggle("hidden",imageHistory.length>0);
+  imageHistory.forEach((src,index)=>{
+    const img=document.createElement("img");
+    img.src=src;
+    img.alt="Generated image "+(index+1);
+    img.style.cssText="width:100%;border-radius:10px;cursor:pointer";
+    img.addEventListener("click",()=>{
+      currentGeneratedImage=src;
+      $("generatedImage").src=src;
+      $("imageResult").classList.remove("hidden");
+    });
+    gallery.appendChild(img);
+  });
+}
+
+/* VIDEO PROJECT WORKSPACE */
+$("saveVideoProjectBtn").addEventListener("click",()=>{
+  const prompt=$("videoPrompt").value.trim();
+  if(!prompt){
+    showMessage("videoMessage","Please describe your video project first.",true);
+    return;
+  }
+  try{
+    saveProject({
+      type:"AI Video Project",
+      name:$("videoProjectName").value.trim()||"My video project",
+      description:prompt,
+      orientation:$("videoOrientation").value,
+      duration:$("videoDuration").value,
+      status:"Prepared — video generation provider not connected"
+    });
+    showMessage("videoMessage","Video project saved. Video generation is not connected yet.");
+  }catch(error){showMessage("videoMessage",error.message,true);}
+});
+
+/* ANIMATION WORKSPACE */
+function loadAnimationIdentity(){
+  const saved=loadIdentityData();
+  $("animationIdentityName").textContent=saved?.name||"No saved identity selected";
+  $("animationAvatar").textContent=saved?.avatar||"🧑";
+  if(saved?.photo){
+    $("animationAvatar").innerHTML="";
+    const img=document.createElement("img");
+    img.src=saved.photo;
+    img.alt="Selected identity";
+    img.style.cssText="width:110px;height:110px;object-fit:cover;border-radius:50%";
+    $("animationAvatar").appendChild(img);
+  }
+}
+
+$("saveAnimationProjectBtn").addEventListener("click",()=>{
+  const prompt=$("animationPrompt").value.trim();
+  if(!prompt){
+    showMessage("animationMessage","Describe the animation you want first.",true);
+    return;
+  }
+  try{
+    saveProject({
+      type:"Animation Project",
+      name:$("animationProjectName").value.trim()||"My avatar animation",
+      description:prompt,
+      movement:$("animationMovement").value,
+      status:"Prepared — animation generator not connected"
+    });
+    showMessage("animationMessage","Animation project saved on this device.");
+  }catch(error){showMessage("animationMessage",error.message,true);}
+});
+
+/* IDENTITY STUDIO */
+function identityStorageKey(){
+  return "olakelly_identity_"+(currentUser?.id||currentUser?.username||"user");
+}
+
+function loadIdentityData(){
+  try{return JSON.parse(localStorage.getItem(identityStorageKey())||"null");}
+  catch(e){return null;}
+}
+
+function loadSavedIdentity(){
+  const saved=loadIdentityData();
+  if(!saved)return;
+  selectedIdentity=saved;
+  $("identityName").value=saved.name||"";
+  $("voiceGender").value=saved.gender||"female";
+  $("voiceAccent").value=saved.accent||"neutral";
+  $("voiceStyle").value=saved.style||"natural";
+  renderSavedIdentity();
+}
+
+function renderSavedIdentity(){
+  if(!selectedIdentity)return;
+  $("savedIdentityPanel").classList.remove("hidden");
+  $("savedIdentityName").textContent=selectedIdentity.name||"My identity";
+  const preview=$("savedIdentityPreview");
+  preview.innerHTML="";
+  if(selectedIdentity.photo){
+    const img=document.createElement("img");
+    img.src=selectedIdentity.photo;
+    img.alt="Saved reference identity";
+    img.style.cssText="max-width:180px;max-height:180px;border-radius:50%";
+    preview.appendChild(img);
+    $("avatarPreviewImage").src=selectedIdentity.photo;
+    $("avatarPreviewImage").classList.remove("hidden");
+    $("avatarPreviewEmoji").classList.add("hidden");
+  }else{
+    preview.textContent=selectedIdentity.avatar||"🧑";
+    $("avatarPreviewEmoji").textContent=selectedIdentity.avatar||"🧑";
+    $("avatarPreviewEmoji").classList.remove("hidden");
+    $("avatarPreviewImage").classList.add("hidden");
+  }
+  $("avatarPreviewMessage").textContent="Identity selected: "+(selectedIdentity.name||"My identity");
+}
+
+document.querySelectorAll(".avatar-choice").forEach(button=>{
+  button.addEventListener("click",()=>{
+    document.querySelectorAll(".avatar-choice").forEach(b=>b.classList.remove("selected"));
+    button.classList.add("selected");
+    pendingPhoto=null;
+    selectedIdentity={...(selectedIdentity||{}),avatar:button.dataset.avatar,photo:null};
+    $("avatarPreviewEmoji").textContent=button.dataset.avatar;
+    $("avatarPreviewEmoji").classList.remove("hidden");
+    $("avatarPreviewImage").classList.add("hidden");
+    $("avatarPreviewMessage").textContent="Sample avatar selected.";
+  });
+});
+
+$("identityUpload").addEventListener("change",event=>{
+  const file=event.target.files?.[0];
+  if(!file)return;
+  if(!file.type.startsWith("image/")){
+    showMessage("identityMessage","Please select an image file.",true);
+    return;
+  }
+  if(file.size>10*1024*1024){
+    showMessage("identityMessage","Please choose an image smaller than 10 MB.",true);
+    event.target.value="";
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    pendingPhoto=reader.result;
+    $("customPreview").src=pendingPhoto;
+    $("customPreviewArea").classList.remove("hidden");
+    showMessage("identityMessage","Photograph loaded. Select Use This Photograph.");
+  };
+  reader.onerror=()=>showMessage("identityMessage","Unable to read that photograph.",true);
+  reader.readAsDataURL(file);
+});
+
+$("useCustomAvatarBtn").addEventListener("click",()=>{
+  if(!pendingPhoto)return;
+  if(!$("identityConsent").checked){
+    showMessage("identityMessage","Please confirm that you have permission to use this photograph.",true);
+    return;
+  }
+  selectedIdentity={...(selectedIdentity||{}),photo:pendingPhoto,avatar:null};
+  $("avatarPreviewImage").src=pendingPhoto;
+  $("avatarPreviewImage").classList.remove("hidden");
+  $("avatarPreviewEmoji").classList.add("hidden");
+  $("avatarPreviewMessage").textContent="Uploaded photograph selected.";
+  showMessage("identityMessage","Photograph selected. Save your identity settings.");
+});
+
+$("clearCustomAvatarBtn").addEventListener("click",()=>{
+  pendingPhoto=null;
+  $("identityUpload").value="";
+  $("customPreviewArea").classList.add("hidden");
+});
+
+$("saveIdentityBtn").addEventListener("click",()=>{
+  if(!$("identityConsent").checked){
+    showMessage("identityMessage","Please confirm that you own the photograph or have permission to use it.",true);
+    return;
+  }
+  if(!selectedIdentity){
+    showMessage("identityMessage","Choose an avatar or upload a photograph first.",true);
+    return;
+  }
+  const profile={
+    name:$("identityName").value.trim()||"My identity",
+    gender:$("voiceGender").value,
+    accent:$("voiceAccent").value,
+    style:$("voiceStyle").value,
+    photo:selectedIdentity.photo||null,
+    avatar:selectedIdentity.avatar||"🧑"
+  };
+  try{
+    localStorage.setItem(identityStorageKey(),JSON.stringify(profile));
+    selectedIdentity=profile;
+    renderSavedIdentity();
+    showMessage("identityMessage","Identity settings saved on this device.");
+    refreshLiveIdentity();
+    loadAnimationIdentity();
+  }catch(error){
+    showMessage("identityMessage","Unable to save. The photograph may be too large.",true);
+  }
+});
+
+/* LIVE AVATAR PLATFORM SELECTOR */
+document.querySelectorAll("[data-platform]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    selectedPlatform=button.dataset.platform;
+    document.querySelectorAll("[data-platform]").forEach(b=>b.classList.remove("selected"));
+    button.classList.add("selected");
+    showMessage("selectedPlatformMessage",
+      selectedPlatform+" selected. External camera connection is not active yet.");
+  });
+});
+
+function refreshLiveIdentity(){
+  const saved=loadIdentityData();
+  $("liveIdentityStatus").textContent=saved
+    ?"Saved identity: "+(saved.name||"My identity")
+    :"No saved identity yet. Open Identity Studio to create one.";
+}
+
+$("openIdentityFromLive").addEventListener("click",()=>openFeature("live_avatar"));
+
+/* CAMERA TRACKING */
+async function startCamera(){
+  if(cameraStream)return;
+  try{
+    $("cameraStatus").textContent="Requesting camera permission...";
+    cameraStream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user"},audio:false
+    });
+    $("cameraVideo").srcObject=cameraStream;
+    await $("cameraVideo").play();
+    $("cameraStatus").textContent="Camera is running.";
+    try{await initializeFaceTracking();}
+    catch(error){
+      $("cameraStatus").textContent="Camera is running. Face tracking could not load: "+error.message;
+    }
+  }catch(error){
+    cameraStream=null;
+    $("cameraStatus").textContent="Camera unavailable: "+error.message;
+  }
+}
+
+async function initializeFaceTracking(){
+  if(!faceLandmarker){
+    $("trackingMessage").textContent="Loading facial tracking model...";
+    const vision=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/+esm");
+    const fileset=await vision.FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm"
+    );
+    faceLandmarker=await vision.FaceLandmarker.createFromOptions(fileset,{
+      baseOptions:{
+        modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate:"CPU"
       },
-      message: "Your image has been generated successfully."
+      runningMode:"VIDEO",
+      numFaces:1
     });
-
-  } catch (error) {
-    console.error("CLOUDFLARE AI IMAGE ERROR:", error);
-
-    const errorText = String(error.message || error);
-
-    if (/429|daily|neuron|quota|limit/i.test(errorText)) {
-      return json({
-        error: "Cloudflare's free AI allowance or capacity limit has been reached. Please try again later."
-      }, 429);
-    }
-
-    return json({
-      error: "Cloudflare could not generate this image. Please try again.",
-      details: errorText.slice(0, 300)
-    }, 502);
   }
+  trackingActive=true;
+  $("trackingMessage").textContent="Tracking is active.";
+  trackFace();
 }
 
-// Read Magic Hour account balance.
-// This request does not generate media or spend credits.
-async function getMagicHourAccount(env) {
-  if (!env.MAGIC_HOUR_API_KEY) {
-    return json({
-      error: "Magic Hour API key is not configured."
-    }, 503);
-  }
-
-  try {
-    const response = await fetch(`${MAGIC_HOUR_API}/v1/account`, {
-      method: "GET",
-      headers: {
-        "Accept": "application/json",
-        "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
-      }
-    });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      console.error("MAGIC HOUR ACCOUNT ERROR:", response.status);
-
-      return json({
-        error: response.status === 401
-          ? "Magic Hour rejected the API key. Check the Cloudflare secret."
-          : "Could not read the Magic Hour account.",
-        providerStatus: response.status
-      }, response.status === 401 ? 502 : 503);
-    }
-
-    return json({
-      success: true,
-      provider: "Magic Hour",
-      tier: data.tier,
-      credits: data.credits,
-      autoReload: data.auto_reload?.status || "unknown",
-      message: "Magic Hour connection verified. No credits were spent."
-    });
-
-  } catch (error) {
-    console.error("MAGIC HOUR CONNECTION ERROR:", error);
-
-    return json({
-      error: "Could not connect to Magic Hour."
-    }, 502);
-  }
-}
-
-// Estimate the cost of the fixed 5-second 480p video.
-// This request does not create a video or spend credits.
-async function estimateMagicHourVideo(env) {
-  if (!env.MAGIC_HOUR_API_KEY) {
-    return json({
-      error: "Magic Hour API key is not configured."
-    }, 503);
-  }
-
-  try {
-    const params = new URLSearchParams({
-      tool: "text-to-video",
-      end_seconds: String(VIDEO_DURATION),
-      model: VIDEO_MODEL,
-      resolution: VIDEO_RESOLUTION
-    });
-
-    const response = await fetch(
-      `${MAGIC_HOUR_API}/v1/estimate/video?${params.toString()}`,
-      {
-        method: "GET",
-        headers: {
-          "Accept": "application/json",
-          "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
+function trackFace(){
+  if(!trackingActive||!faceLandmarker)return;
+  const video=$("cameraVideo");
+  if(video.readyState>=2){
+    try{
+      const result=faceLandmarker.detectForVideo(video,performance.now());
+      const face=result.faceLandmarks?.[0];
+      if(face){
+        const nose=face[1],mouthTop=face[13],mouthBottom=face[14];
+        const leftEye=face[159],rightEye=face[386];
+        const head=nose?Math.round(nose.x*100):0;
+        const mouth=mouthTop&&mouthBottom?Math.round(Math.abs(mouthBottom.y-mouthTop.y)*1000):0;
+        const eyes=leftEye&&rightEye?Math.round(Math.abs(leftEye.y-rightEye.y)*1000):0;
+        $("faceStatus").textContent="Face: Detected";
+        $("headStatus").textContent="Head position: "+head;
+        $("mouthStatus").textContent="Mouth movement: "+mouth;
+        $("eyeStatus").textContent="Eye reading: "+eyes;
+        $("avatarHeadMovement").textContent="Head: "+head;
+        $("avatarMouthMovement").textContent="Mouth: "+mouth;
+        $("avatarEyeMovement").textContent="Eyes: "+eyes;
+        const preview=$("avatarPreviewImage");
+        if(nose&&!preview.classList.contains("hidden")){
+          preview.style.transform="translateX("+((nose.x-.5)*25)+"px)";
         }
-      }
+      }else $("faceStatus").textContent="Face: Not detected";
+    }catch(error){
+      $("trackingMessage").textContent="Tracking error: "+error.message;
+    }
+  }
+  animationFrame=requestAnimationFrame(trackFace);
+}
+
+function stopCamera(){
+  trackingActive=false;
+  if(animationFrame)cancelAnimationFrame(animationFrame);
+  animationFrame=null;
+  if(cameraStream){
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream=null;
+  }
+  if($("cameraVideo"))$("cameraVideo").srcObject=null;
+  if($("cameraStatus"))$("cameraStatus").textContent="Camera is not running.";
+}
+
+$("startCameraBtn").addEventListener("click",startCamera);
+$("stopCameraBtn").addEventListener("click",stopCamera);
+
+/* ADMIN DASHBOARD */
+$("openAdminButton").addEventListener("click",openAdminDashboard);
+$("adminBackButton").addEventListener("click",showDashboard);
+$("refreshUsersBtn").addEventListener("click",loadAdminUsers);
+
+function openAdminDashboard(){
+  if(!["admin","super_admin"].includes(currentUser?.role)){
+    alert("Administrator access required.");
+    return;
+  }
+  hideAll();
+  $("appScreen").classList.remove("hidden");
+  $("adminDashboard").classList.remove("hidden");
+  loadAdminUsers();
+}
+
+$("createUserForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const username=$("newUsername").value.trim();
+  const password=$("newPassword").value;
+  const button=$("createUserBtn");
+  if(password.length<12){
+    showMessage("adminMessage","Password must contain at least 12 characters.",true);
+    return;
+  }
+  button.disabled=true;
+  button.textContent="Creating...";
+  try{
+    const result=await api("/api/admin/users",{
+      method:"POST",body:JSON.stringify({username,password})
+    });
+    showMessage("adminMessage",result.message||"Account created successfully.");
+    $("createUserForm").reset();
+    await loadAdminUsers();
+  }catch(error){
+    showMessage("adminMessage",error.message,true);
+  }finally{
+    button.disabled=false;
+    button.textContent="Create Account";
+  }
+});
+
+async function loadAdminUsers(){
+  const list=$("adminUsersList");
+  list.textContent="Loading users...";
+  try{
+    const result=await api("/api/admin/users");
+    const users=Array.isArray(result)?result:(result.users||result.data?.users||[]);
+    list.innerHTML="";
+    if(!users.length){list.textContent="No users found.";return;}
+    users.forEach(user=>renderUserCard(user,list));
+  }catch(error){list.textContent="Unable to load users: "+error.message;}
+}
+
+function renderUserCard(user,list){
+  const card=document.createElement("div");
+  card.className="user-card";
+  const name=document.createElement("strong");
+  name.textContent=user.username||"Unnamed user";
+  const status=(user.status||"active").toLowerCase();
+  const details=document.createElement("p");
+  details.textContent="Role: "+(user.role||"user")+" · Status: "+status;
+  const statusText=document.createElement("p");
+  statusText.className=status==="active"?"status-active":"status-suspended";
+  statusText.textContent=status==="active"?"Account active":"Account suspended";
+  card.append(name,details,statusText);
+
+  if(user.role==="admin"||user.role==="super_admin"){
+    const note=document.createElement("p");
+    note.className="muted";
+    note.textContent="Administrator account is protected.";
+    card.appendChild(note);
+    list.appendChild(card);
+    return;
+  }
+
+  const actions=document.createElement("div");
+  actions.className="user-actions";
+  const makeButton=(text,cls,handler)=>{
+    const button=document.createElement("button");
+    button.className=cls+" small-btn";
+    button.textContent=text;
+    button.addEventListener("click",handler);
+    return button;
+  };
+  actions.append(
+    makeButton(status==="active"?"Suspend Account":"Activate Account",
+      status==="active"?"danger":"success",
+      ()=>changeUserStatus(user.id,status==="active"?"suspended":"active")),
+    makeButton("Reset Password","secondary",()=>resetUserPassword(user.id,user.username)),
+    makeButton("Feature Permissions","secondary",()=>managePermissions(user.id,user.username)),
+    makeButton("Release Device","secondary",()=>releaseUserDevice(user.id,user.username)),
+    makeButton("Delete Account","danger",()=>deleteUser(user.id,user.username))
+  );
+  card.appendChild(actions);
+  list.appendChild(card);
+}
+
+async function changeUserStatus(userId,newStatus){
+  const action=newStatus==="active"?"activate":"suspend";
+  if(!confirm("Are you sure you want to "+action+" this account?"))return;
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId)+"/status",{
+      method:"PATCH",body:JSON.stringify({status:newStatus})
+    });
+    alert("Account status updated.");
+    await loadAdminUsers();
+  }catch(error){alert(error.message);}
+}
+
+async function resetUserPassword(userId,username){
+  const password=prompt("Enter a new password for "+username+". It must contain at least 12 characters.");
+  if(password===null)return;
+  if(password.length<12){alert("Password must contain at least 12 characters.");return;}
+  if(!confirm("Reset the password for "+username+"?"))return;
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId)+"/reset-password",{
+      method:"POST",body:JSON.stringify({password})
+    });
+    alert("Password reset successfully. Give the new password securely to the account owner.");
+  }catch(error){alert(error.message);}
+}
+
+async function managePermissions(userId,username){
+  try{
+    const result=await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions");
+    const permissions=Array.isArray(result)?result:(result.permissions||result.data?.permissions||[]);
+    const enabledFeatures=new Set(
+      permissions.filter(p=>p.enabled===true||p.enabled===1).map(p=>p.feature)
     );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      console.error("MAGIC HOUR ESTIMATE ERROR:", response.status);
-
-      return json({
-        error: "Magic Hour could not estimate the video cost.",
-        providerStatus: response.status
-      }, 502);
-    }
-
-    const estimatedCredits =
-      data.estimated_credits ??
-      data.estimatedCredits ??
-      data.credits;
-
-    if (
-      estimatedCredits === undefined ||
-      estimatedCredits === null ||
-      !Number.isFinite(Number(estimatedCredits))
-    ) {
-      console.error("MAGIC HOUR ESTIMATE RESPONSE:", data);
-
-      return json({
-        error: "Magic Hour did not return an estimated credit amount."
-      }, 502);
-    }
-
-    return json({
-      success: true,
-      provider: "Magic Hour",
-      model: VIDEO_MODEL,
-      duration: VIDEO_DURATION,
-      resolution: VIDEO_RESOLUTION,
-      estimatedCredits: Number(estimatedCredits),
-      creditsWillBeSpent: false,
-      message: "This is only a cost estimate. No credits were spent."
+    const panel=document.createElement("div");
+    panel.className="panel";
+    const heading=document.createElement("h3");
+    heading.textContent="Feature permissions: "+username;
+    const explanation=document.createElement("p");
+    explanation.className="muted";
+    explanation.textContent="Choose which features this account is allowed to use.";
+    const options=document.createElement("div");
+    options.className="permission-list";
+    const checkboxes={};
+    FEATURES.forEach(feature=>{
+      const label=document.createElement("label");
+      label.className="permission-item";
+      const checkbox=document.createElement("input");
+      checkbox.type="checkbox";
+      checkbox.checked=enabledFeatures.has(feature);
+      checkboxes[feature]=checkbox;
+      const text=document.createElement("span");
+      text.textContent=FEATURE_LABELS[feature]||feature;
+      label.append(checkbox,text);
+      options.appendChild(label);
     });
-
-  } catch (error) {
-    console.error("MAGIC HOUR ESTIMATE CONNECTION ERROR:", error);
-
-    return json({
-      error: "Could not connect to Magic Hour to estimate the video cost."
-    }, 502);
-  }
-}
-
-// Create a real Magic Hour video.
-// This endpoint requires the user's explicit confirmation.
-async function generateMagicHourVideo(request, env, user) {
-  if (!(await canUseFeature(user, "ai_video_studio", env))) {
-    return json({
-      error: "You do not have permission to use AI Video Studio."
-    }, 403);
-  }
-
-  if (!env.MAGIC_HOUR_API_KEY) {
-    return json({
-      error: "Magic Hour API key is not configured."
-    }, 503);
-  }
-
-  const body = await readBody(request);
-
-  if (!body || typeof body.prompt !== "string") {
-    return json({
-      error: "Please enter a video description."
-    }, 400);
-  }
-
-  const prompt = body.prompt.trim();
-
-  if (!prompt || prompt.length > 1500) {
-    return json({
-      error: "Your video description must be between 1 and 1500 characters."
-    }, 400);
-  }
-
-  if (body.confirmSpend !== true) {
-    return json({
-      error: "Video generation requires your confirmation before credits are spent.",
-      confirmationRequired: true
-    }, 400);
-  }
-
-  // Check the current estimate immediately before generation.
-  const estimateResponse = await estimateMagicHourVideo(env);
-  const estimate = await estimateResponse.json().catch(() => ({}));
-
-  if (!estimateResponse.ok || !estimate.success) {
-    return json({
-      error: estimate.error || "Could not verify the video generation cost."
-    }, 502);
-  }
-
-  // Read the current account balance immediately before generation.
-  const accountResponse = await getMagicHourAccount(env);
-  const account = await accountResponse.json().catch(() => ({}));
-
-  if (!accountResponse.ok || !account.success) {
-    return json({
-      error: account.error || "Could not verify the Magic Hour credit balance."
-    }, 502);
-  }
-
-  const availableCredits = Number(account.credits);
-  const requiredCredits = Number(estimate.estimatedCredits);
-
-  if (
-    !Number.isFinite(availableCredits) ||
-    !Number.isFinite(requiredCredits)
-  ) {
-    return json({
-      error: "Could not verify the available or required Magic Hour credits."
-    }, 502);
-  }
-
-  if (availableCredits < requiredCredits) {
-    return json({
-      error: "You do not have enough Magic Hour credits for this video.",
-      availableCredits,
-      requiredCredits
-    }, 402);
-  }
-
-  // Stop accidental repeated submissions from the same account.
-  let reserved;
-
-  try {
-    reserved = await reserveVideoRequest(env, user.id);
-  } catch (error) {
-    console.error("VIDEO REQUEST LIMIT ERROR:", error);
-
-    return json({
-      error: "Could not verify the video request limit. Please try again."
-    }, 500);
-  }
-
-  if (!reserved) {
-    return json({
-      error: "Please wait 60 seconds before submitting another video.",
-      retryAfterSeconds: 60
-    }, 429);
-  }
-
-  try {
-    const response = await fetch(`${MAGIC_HOUR_API}/v1/text-to-video`, {
-      method: "POST",
-      headers: {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
-      },
-      body: JSON.stringify({
-        end_seconds: VIDEO_DURATION,
-        aspect_ratio: VIDEO_ASPECT_RATIO,
-        model: VIDEO_MODEL,
-        resolution: VIDEO_RESOLUTION,
-        style: {
-          prompt
-        }
-      })
-    });
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      console.error("MAGIC HOUR VIDEO CREATE ERROR:", response.status, data);
-
-      return json({
-        error: data.message ||
-          data.error ||
-          "Magic Hour could not start video generation.",
-        providerStatus: response.status
-      }, response.status === 402 ? 402 : 502);
-    }
-
-    const projectId =
-      data.project_id ||
-      data.projectId ||
-      data.id ||
-      data.project?.id ||
-      data.data?.project_id ||
-      data.data?.id;
-
-    if (!projectId || typeof projectId !== "string") {
-      console.error("MAGIC HOUR VIDEO CREATE RESPONSE:", data);
-
-      return json({
-        error: "Magic Hour received the request but did not return a project ID. Check your Magic Hour projects before trying again.",
-        submitted: true
-      }, 502);
-    }
-
-    return json({
-      success: true,
-      provider: "Magic Hour",
-      projectId,
-      status: data.status || "QUEUED",
-      model: VIDEO_MODEL,
-      duration: VIDEO_DURATION,
-      resolution: VIDEO_RESOLUTION,
-      estimatedCredits: requiredCredits,
-      message: "Your video request has been submitted to Magic Hour."
-    });
-
-  } catch (error) {
-    console.error("MAGIC HOUR VIDEO GENERATION ERROR:", error);
-
-    return json({
-      error: "Could not submit the video request. Check your Magic Hour projects before retrying."
-    }, 502);
-  }
-}
-
-// Check the progress of a submitted Magic Hour video.
-async function checkMagicHourVideo(request, env, user) {
-  if (!(await canUseFeature(user, "ai_video_studio", env))) {
-    return json({
-      error: "You do not have permission to use AI Video Studio."
-    }, 403);
-  }
-
-  if (!env.MAGIC_HOUR_API_KEY) {
-    return json({
-      error: "Magic Hour API key is not configured."
-    }, 503);
-  }
-
-  const url = new URL(request.url);
-  const projectId = url.searchParams.get("projectId");
-
-  if (
-    !projectId ||
-    projectId.length > 200 ||
-    !/^[a-zA-Z0-9_-]+$/.test(projectId)
-  ) {
-    return json({
-      error: "A valid video project ID is required."
-    }, 400);
-  }
-
-  try {
-    const response = await fetch(
-      `${MAGIC_HOUR_API}/v1/video-projects/${encodeURIComponent(projectId)}`,
-      {
-        method: "GET",
-        headers: {
-          "Accept": "application/json",
-          "Authorization": `Bearer ${env.MAGIC_HOUR_API_KEY}`
-        }
-      }
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      console.error("MAGIC HOUR VIDEO STATUS ERROR:", response.status);
-
-      return json({
-        error: "Could not check the Magic Hour video status.",
-        providerStatus: response.status
-      }, 502);
-    }
-
-    const status =
-      data.status ||
-      data.project?.status ||
-      data.data?.status ||
-      "UNKNOWN";
-
-    const downloads =
-      data.downloads ||
-      data.project?.downloads ||
-      data.data?.downloads ||
-      [];
-
-    const firstDownload = Array.isArray(downloads)
-      ? downloads[0]
-      : null;
-
-    const videoUrl =
-      typeof firstDownload === "string"
-        ? firstDownload
-        : firstDownload?.url ||
-          firstDownload?.download_url ||
-          null;
-
-    return json({
-      success: true,
-      provider: "Magic Hour",
-      projectId,
-      status,
-      videoUrl,
-      downloads,
-      message:
-        String(status).toLowerCase() === "complete"
-          ? "Your video is ready."
-          : "Your video is still processing. Check again shortly."
-    });
-
-  } catch (error) {
-    console.error("MAGIC HOUR VIDEO STATUS CONNECTION ERROR:", error);
-
-    return json({
-      error: "Could not connect to Magic Hour to check the video."
-    }, 502);
-  }
-}
-
-async function handle(request, env) {
-  const url = new URL(request.url);
-  const path = url.pathname;
-  const method = request.method;
-
-  if (path === "/api/health" && method === "GET") {
-    return json({
-      status: "online",
-      app: "OLAKELLY DEEPS",
-      imageProvider: "Cloudflare Workers AI",
-      imageModel: IMAGE_MODEL,
-      videoProvider: "Magic Hour",
-      videoConnection: env.MAGIC_HOUR_API_KEY
-        ? "configured"
-        : "not_configured"
-    });
-  }
-
-  // Initial Super Admin setup
-  if (path === "/api/setup" && method === "POST") {
-    const body = await readBody(request);
-
-    if (!body) {
-      return json({ error: "Invalid request body." }, 400);
-    }
-
-    if (!env.ADMIN_SETUP_KEY ||
-        body.setupKey !== env.ADMIN_SETUP_KEY) {
-      return json({ error: "Setup key is incorrect." }, 403);
-    }
-
-    if (!body.username || !body.password ||
-        body.password.length < 12) {
-      return json({
-        error: "Username and a password of at least 12 characters are required."
-      }, 400);
-    }
-
-    const count = await env.DB.prepare(
-      "SELECT COUNT(*) AS total FROM users"
-    ).first();
-
-    if (count.total > 0) {
-      return json({
-        error: "Initial setup has already been completed."
-      }, 409);
-    }
-
-    const id = randomId();
-
-    await env.DB.prepare(
-      `INSERT INTO users
-       (id, username, password_hash, role, status)
-       VALUES (?, ?, ?, 'admin', 'active')`
-    ).bind(
-      id,
-      body.username.trim(),
-      await passwordHash(body.password)
-    ).run();
-
-    return json({
-      success: true,
-      message: "Super Admin created. You can now log in."
-    });
-  }
-
-  // Login
-  if (path === "/api/login" && method === "POST") {
-    const body = await readBody(request);
-
-    if (!body || !body.username || !body.password || !body.deviceId) {
-      return json({
-        error: "Username, password and device ID are required."
-      }, 400);
-    }
-
-    const user = await env.DB.prepare(
-      "SELECT * FROM users WHERE username = ?"
-    ).bind(body.username.trim()).first();
-
-    if (!user ||
-        !(await checkPassword(body.password, user.password_hash))) {
-      return json({
-        error: "Incorrect username or password."
-      }, 401);
-    }
-
-    if (user.status !== "active") {
-      return json({
-        error: "This account is not active."
-      }, 403);
-    }
-
-    const deviceHash = await hash(body.deviceId);
-
-    if (user.device_key_hash &&
-        user.device_key_hash !== deviceHash) {
-      return json({
-        error: "This account is registered to another device. Contact the Super Admin."
-      }, 403);
-    }
-
-    if (!user.device_key_hash) {
-      await env.DB.prepare(
-        `UPDATE users
-         SET device_key_hash = ?, device_bound_at = CURRENT_TIMESTAMP
-         WHERE id = ?`
-      ).bind(deviceHash, user.id).run();
-    }
-
-    await env.DB.prepare(
-      "DELETE FROM sessions WHERE user_id = ?"
-    ).bind(user.id).run();
-
-    const sid = await createSession(user, deviceHash, env);
-
-    return json({
-      success: true,
-      user: {
-        id: user.id,
-        username: user.username,
-        role: user.role
-      }
-    }, 200, {
-      "Set-Cookie": cookie(sid)
-    });
-  }
-
-  // Logout
-  if (path === "/api/logout" && method === "POST") {
-    const sid = getCookie(request);
-
-    if (sid) {
-      await env.DB.prepare(
-        "DELETE FROM sessions WHERE id = ?"
-      ).bind(sid).run();
-    }
-
-    return json({ success: true }, 200, {
-      "Set-Cookie": "deeps_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
-    });
-  }
-
-  // Current user
-  if (path === "/api/me" && method === "GET") {
-    const user = await currentUser(request, env);
-
-    if (!user || user.status !== "active") {
-      return json({ error: "Not signed in." }, 401);
-    }
-
-    const permissions = await getPermissions(user.id, env);
-
-    return json({ user, permissions });
-  }
-
-  // AI Image Studio
-  if (path === "/api/image/generate" && method === "POST") {
-    const user = await currentUser(request, env);
-
-    if (!user || user.status !== "active") {
-      return json({ error: "Please sign in first." }, 401);
-    }
-
-    return generateImage(request, env, user);
-  }
-
-  // Magic Hour balance check
-  if (path === "/api/video/account" && method === "GET") {
-    const user = await currentUser(request, env);
-
-    if (!user || user.status !== "active") {
-      return json({ error: "Please sign in first." }, 401);
-    }
-
-    if (!(await canUseFeature(user, "ai_video_studio", env))) {
-      return json({
-        error: "You do not have permission to use AI Video Studio."
-      }, 403);
-    }
-
-    return getMagicHourAccount(env);
-  }
-
-  // Magic Hour video cost estimate
-  if (path === "/api/video/estimate" && method === "GET") {
-    const user = await currentUser(request, env);
-
-    if (!user || user.status !== "active") {
-      return json({ error: "Please sign in first." }, 401);
-    }
-
-    if (!(await canUseFeature(user, "ai_video_studio", env))) {
-      return json({
-        error: "You do not have permission to use AI Video Studio."
-      }, 403);
-    }
-
-    return estimateMagicHourVideo(env);
-  }
-
-  // Submit a real video-generation request.
-  if (path === "/api/video/generate" && method === "POST") {
-    const user = await currentUser(request, env);
-
-    if (!user || user.status !== "active") {
-      return json({ error: "Please sign in first." }, 401);
-    }
-
-    return generateMagicHourVideo(request, env, user);
-  }
-
-  // Check the status of a submitted video.
-  if (path === "/api/video/status" && method === "GET") {
-    const user = await currentUser(request, env);
-
-    if (!user || user.status !== "active") {
-      return json({ error: "Please sign in first." }, 401);
-    }
-
-    return checkMagicHourVideo(request, env, user);
-  }
-
-  // Admin routes
-  if (path.startsWith("/api/admin/")) {
-    const admin = await requireAdmin(request, env);
-
-    if (!admin) {
-      return json({ error: "Admin access required." }, 403);
-    }
-
-    // List users
-    if (path === "/api/admin/users" && method === "GET") {
-      const result = await env.DB.prepare(
-        `SELECT id, username, role, status, device_bound_at, created_at
-         FROM users
-         ORDER BY created_at DESC`
-      ).all();
-
-      return json({ users: result.results || [] });
-    }
-
-    // Create account
-    if (path === "/api/admin/users" && method === "POST") {
-      const body = await readBody(request);
-
-      if (!body || !body.username || !body.password ||
-          body.password.length < 12) {
-        return json({
-          error: "Username and password of at least 12 characters are required."
-        }, 400);
-      }
-
-      const username = body.username.trim();
-
-      if (!username) {
-        return json({ error: "Username is required." }, 400);
-      }
-
-      const existing = await env.DB.prepare(
-        "SELECT id FROM users WHERE username = ?"
-      ).bind(username).first();
-
-      if (existing) {
-        return json({ error: "That username already exists." }, 409);
-      }
-
-      const id = randomId();
-
-      await env.DB.prepare(
-        `INSERT INTO users
-         (id, username, password_hash, role, status)
-         VALUES (?, ?, ?, 'user', 'active')`
-      ).bind(
-        id,
-        username,
-        await passwordHash(body.password)
-      ).run();
-
-      return json({
-        success: true,
-        id,
-        message: "Account created successfully."
-      });
-    }
-
-    const match = path.match(
-      /^\/api\/admin\/users\/([^/]+)(?:\/(status|release-device|reset-password|permissions))?$/
-    );
-
-    if (match) {
-      const id = match[1];
-      const action = match[2];
-
-      const target = await env.DB.prepare(
-        "SELECT id, username, role, status FROM users WHERE id = ?"
-      ).bind(id).first();
-
-      if (!target) {
-        return json({ error: "User account not found." }, 404);
-      }
-
-      if (target.role === "admin") {
-        return json({
-          error: "This action cannot be performed on an admin account."
-        }, 403);
-      }
-
-      // Delete account
-      if (!action && method === "DELETE") {
-        await env.DB.prepare(
-          "DELETE FROM sessions WHERE user_id = ?"
-        ).bind(id).run();
-
-        await env.DB.prepare(
-          "DELETE FROM permissions WHERE user_id = ?"
-        ).bind(id).run();
-
-        await env.DB.prepare(
-          "DELETE FROM projects WHERE user_id = ?"
-        ).bind(id).run();
-
-        await env.DB.prepare(
-          "DELETE FROM video_generation_limits WHERE user_id = ?"
-        ).bind(id).run();
-
-        await env.DB.prepare(
-          "DELETE FROM users WHERE id = ?"
-        ).bind(id).run();
-
-        return json({ success: true });
-      }
-
-      // Suspend or activate
-      if (action === "status" && method === "PATCH") {
-        const body = await readBody(request);
-
-        if (!body || !["active", "suspended"].includes(body.status)) {
-          return json({ error: "Invalid status." }, 400);
-        }
-
-        await env.DB.prepare(
-          "UPDATE users SET status = ? WHERE id = ?"
-        ).bind(body.status, id).run();
-
-        if (body.status === "suspended") {
-          await env.DB.prepare(
-            "DELETE FROM sessions WHERE user_id = ?"
-          ).bind(id).run();
-        }
-
-        return json({ success: true });
-      }
-
-      // Release device
-      if (action === "release-device" && method === "POST") {
-        await env.DB.prepare(
-          `UPDATE users
-           SET device_key_hash = NULL, device_bound_at = NULL
-           WHERE id = ?`
-        ).bind(id).run();
-
-        await env.DB.prepare(
-          "DELETE FROM sessions WHERE user_id = ?"
-        ).bind(id).run();
-
-        return json({ success: true });
-      }
-
-      // Reset password
-      if (action === "reset-password" && method === "POST") {
-        const body = await readBody(request);
-
-        if (!body || !body.password || body.password.length < 12) {
-          return json({
-            error: "Password must be at least 12 characters."
-          }, 400);
-        }
-
-        await env.DB.prepare(
-          "UPDATE users SET password_hash = ? WHERE id = ?"
-        ).bind(await passwordHash(body.password), id).run();
-
-        await env.DB.prepare(
-          "DELETE FROM sessions WHERE user_id = ?"
-        ).bind(id).run();
-
-        return json({ success: true });
-      }
-
-      // Get permissions
-      if (action === "permissions" && method === "GET") {
-        const permissions = await getPermissions(id, env);
-        return json({ permissions });
-      }
-
-      // Save permissions
-      if (action === "permissions" && method === "POST") {
-        const body = await readBody(request);
-
-        if (!body || !Array.isArray(body.permissions)) {
-          return json({
-            error: "Permissions must be an array."
-          }, 400);
-        }
-
-        const submitted = new Map();
-
-        for (const item of body.permissions) {
-          if (!item ||
-              typeof item.feature !== "string" ||
-              !FEATURES.includes(item.feature) ||
-              typeof item.enabled !== "boolean") {
-            return json({
-              error: "Invalid permission. Check the feature names and enabled values."
-            }, 400);
-          }
-
-          submitted.set(item.feature, item.enabled);
-        }
-
-        const statements = [
-          env.DB.prepare(
-            "DELETE FROM permissions WHERE user_id = ?"
-          ).bind(id)
-        ];
-
-        for (const feature of FEATURES) {
-          statements.push(
-            env.DB.prepare(
-              `INSERT INTO permissions (user_id, feature, enabled)
-               VALUES (?, ?, ?)`
-            ).bind(
-              id,
-              feature,
-              submitted.get(feature) === true ? 1 : 0
-            )
-          );
-        }
-
-        try {
-          await env.DB.batch(statements);
-        } catch (error) {
-          console.error(
-            "PERMISSIONS SAVE ERROR:",
-            error.message,
-            error.stack
-          );
-
-          return json({
-            error: "Could not save permissions.",
-            details: error.message
-          }, 500);
-        }
-
-        const saved = await getPermissions(id, env);
-
-        return json({
-          success: true,
-          message: "Permissions saved successfully.",
-          permissions: saved
+    const save=document.createElement("button");
+    save.textContent="Save Permissions";
+    const cancel=document.createElement("button");
+    cancel.textContent="Cancel";
+    cancel.className="secondary";
+    const message=document.createElement("p");
+    message.className="message";
+    const buttons=document.createElement("div");
+    buttons.className="row";
+    buttons.append(save,cancel);
+    panel.append(heading,explanation,options,buttons,message);
+    $("adminUsersList").prepend(panel);
+    panel.scrollIntoView({behavior:"smooth",block:"start"});
+    cancel.addEventListener("click",()=>panel.remove());
+    save.addEventListener("click",async()=>{
+      save.disabled=true;
+      save.textContent="Saving...";
+      const updated=FEATURES.map(feature=>({
+        feature,enabled:checkboxes[feature].checked
+      }));
+      try{
+        await api("/api/admin/users/"+encodeURIComponent(userId)+"/permissions",{
+          method:"POST",body:JSON.stringify({permissions:updated})
         });
+        message.textContent="Permissions saved successfully.";
+        message.style.color="#75e0a9";
+        save.textContent="Saved";
+        setTimeout(()=>panel.remove(),1200);
+      }catch(error){
+        message.textContent=error.message;
+        message.style.color="#ff879b";
+        save.disabled=false;
+        save.textContent="Save Permissions";
       }
-    }
-
-    return json({
-      error: "Admin endpoint not found."
-    }, 404);
-  }
-
-  if (path.startsWith("/api/")) {
-    return json({
-      error: "API endpoint not found."
-    }, 404);
-  }
-
-  return env.ASSETS.fetch(request);
+    });
+  }catch(error){alert("Unable to load permissions: "+error.message);}
 }
 
-export default {
-  async fetch(request, env) {
-    try {
-      return await handle(request, env);
-    } catch (error) {
-      console.error("OLAKELLY DEEPS ERROR:", error);
+async function releaseUserDevice(userId,username){
+  if(!confirm("Release the registered device for "+username+"? They will need to sign in again."))return;
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId)+"/release-device",{
+      method:"POST",body:JSON.stringify({})
+    });
+    alert("Device released successfully.");
+    await loadAdminUsers();
+  }catch(error){alert(error.message);}
+}
 
-      return json({
-        error: "A server error occurred. Please try again.",
-        details: error.message
-      }, 500);
-    }
-  }
-};
+async function deleteUser(userId,username){
+  const confirmation=prompt(
+    "This will permanently delete "+username+" and their account data. Type DELETE to confirm."
+  );
+  if(confirmation!=="DELETE")return;
+  try{
+    await api("/api/admin/users/"+encodeURIComponent(userId),{method:"DELETE"});
+    alert("Account deleted.");
+    await loadAdminUsers();
+  }catch(error){alert(error.message);}
+}
+
+/* NAVIGATION */
+$("backButton").addEventListener("click",showDashboard);
+$("logoutButton").addEventListener("click",logout);
+
+/* START */
+checkSession();
+</script>
+</body>
+</html>

@@ -2,13 +2,19 @@ package com.olakelly.deeps
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -30,11 +36,14 @@ import java.util.concurrent.Executors
 class LiveAvatarActivity : FragmentActivity() {
 
     private val bg = Color.rgb(9, 12, 27)
+    private val panel = Color.rgb(22, 28, 49)
     private val white = Color.WHITE
     private val muted = Color.rgb(164, 175, 198)
     private val accent = Color.rgb(139, 113, 255)
 
     private lateinit var previewView: PreviewView
+    private lateinit var avatarPreview: ImageView
+    private lateinit var avatarLabel: TextView
     private lateinit var statusText: TextView
     private lateinit var trackingText: TextView
     private lateinit var cameraButton: Button
@@ -75,6 +84,7 @@ class LiveAvatarActivity : FragmentActivity() {
         faceDetector = FaceDetection.getClient(options)
 
         showCameraScreen()
+        loadSavedAvatar()
     }
 
     private fun dp(value: Int): Int =
@@ -90,7 +100,10 @@ class LiveAvatarActivity : FragmentActivity() {
             text = value
             textSize = size
             setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+
+            if (bold) {
+                typeface = Typeface.DEFAULT_BOLD
+            }
         }
     }
 
@@ -106,9 +119,14 @@ class LiveAvatarActivity : FragmentActivity() {
     }
 
     private fun showCameraScreen() {
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(bg)
+            isFillViewport = true
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(18), dp(18), dp(18), dp(24))
             setBackgroundColor(bg)
         }
 
@@ -131,11 +149,66 @@ class LiveAvatarActivity : FragmentActivity() {
 
         root.addView(
             makeText(
-                "Real-time human face tracking",
+                "Your saved photo and real-time face tracking",
                 13f,
                 muted
             ).apply {
-                setPadding(0, 0, 0, dp(12))
+                setPadding(0, 0, 0, dp(14))
+            }
+        )
+
+        val avatarCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(panel)
+                cornerRadius = dp(16).toFloat()
+            }
+        }
+
+        avatarCard.addView(
+            makeText("YOUR SELECTED AVATAR", 12f, accent, true)
+        )
+
+        avatarPreview = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(Color.rgb(34, 39, 61))
+            setImageResource(android.R.drawable.ic_menu_camera)
+            setColorFilter(muted)
+        }
+
+        avatarCard.addView(
+            avatarPreview,
+            LinearLayout.LayoutParams(
+                -1,
+                dp(220)
+            ).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(10)
+            }
+        )
+
+        avatarLabel = makeText(
+            "No uploaded photo found. Choose a photo in Avatar Studio.",
+            12f,
+            muted
+        ).apply {
+            gravity = Gravity.CENTER
+        }
+
+        avatarCard.addView(avatarLabel)
+
+        root.addView(
+            avatarCard,
+            LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(16)
+            }
+        )
+
+        root.addView(
+            makeText("FRONT CAMERA", 16f, white, true).apply {
+                setPadding(0, dp(4), 0, dp(8))
             }
         )
 
@@ -148,11 +221,7 @@ class LiveAvatarActivity : FragmentActivity() {
 
         root.addView(
             previewView,
-            LinearLayout.LayoutParams(
-                -1,
-                0,
-                1f
-            ).apply {
+            LinearLayout.LayoutParams(-1, dp(230)).apply {
                 bottomMargin = dp(12)
             }
         )
@@ -161,7 +230,7 @@ class LiveAvatarActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(13), dp(15), dp(13))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(Color.rgb(22, 28, 49))
+                setColor(panel)
                 cornerRadius = dp(16).toFloat()
             }
         }
@@ -204,7 +273,7 @@ class LiveAvatarActivity : FragmentActivity() {
 
         root.addView(
             makeText(
-                "On-device face tracking • Avatar animation comes next",
+                "On-device face tracking is active. Avatar animation is the next development stage.",
                 10f,
                 muted
             ).apply {
@@ -213,8 +282,100 @@ class LiveAvatarActivity : FragmentActivity() {
             }
         )
 
-        setContentView(root)
+        scroll.addView(root)
+        setContentView(scroll)
+
         requestCameraAccess()
+    }
+
+    private fun loadSavedAvatar() {
+        val prefs = getSharedPreferences(
+            "deeps_avatar",
+            MODE_PRIVATE
+        )
+
+        val savedType = prefs.getString("avatar_type", null)
+        val savedUri = prefs.getString("avatar_uri", null)
+
+        if (savedType == "photo" && !savedUri.isNullOrBlank()) {
+            try {
+                val uri = Uri.parse(savedUri)
+                val bitmap = decodeSampledBitmap(uri)
+
+                avatarPreview.clearColorFilter()
+                avatarPreview.setImageDrawable(null)
+                avatarPreview.setImageBitmap(bitmap)
+
+                avatarLabel.text = "Your saved uploaded photo is ready."
+
+            } catch (_: Exception) {
+                showNoSavedPhoto(
+                    "Saved photo could not be opened. Please upload it again."
+                )
+            }
+
+            return
+        }
+
+        if (savedType == "library") {
+            avatarLabel.text =
+                "A library profile is selected. Upload a photo in Avatar Studio to use your own portrait."
+            return
+        }
+
+        showNoSavedPhoto(
+            "No uploaded photo found. Choose a photo in Avatar Studio."
+        )
+    }
+
+    private fun decodeSampledBitmap(uri: Uri): Bitmap {
+        val bounds = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+
+        contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+        } ?: throw Exception("Unable to open saved photo")
+
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = calculateSampleSize(
+                bounds.outWidth,
+                bounds.outHeight
+            )
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+
+        return contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, options)
+        } ?: throw Exception("Unable to decode saved photo")
+    }
+
+    private fun calculateSampleSize(
+        width: Int,
+        height: Int
+    ): Int {
+        var sample = 1
+        val maxDimension = 1200
+
+        var halfWidth = width / 2
+        var halfHeight = height / 2
+
+        while (
+            halfWidth / sample >= maxDimension &&
+            halfHeight / sample >= maxDimension
+        ) {
+            sample *= 2
+        }
+
+        return sample.coerceAtLeast(1)
+    }
+
+    private fun showNoSavedPhoto(message: String) {
+        avatarPreview.setImageResource(
+            android.R.drawable.ic_menu_camera
+        )
+        avatarPreview.setColorFilter(muted)
+        avatarLabel.text = message
     }
 
     private fun requestCameraAccess() {
@@ -248,6 +409,7 @@ class LiveAvatarActivity : FragmentActivity() {
                 cameraProvider = provider
 
                 val preview = Preview.Builder().build()
+
                 preview.setSurfaceProvider(
                     previewView.surfaceProvider
                 )
@@ -273,7 +435,9 @@ class LiveAvatarActivity : FragmentActivity() {
                     analysis
                 )
 
-                statusText.text = "Camera connected. Looking for your face..."
+                statusText.text =
+                    "Camera connected. Looking for your face..."
+
                 cameraButton.text = "FACE TRACKING ACTIVE"
 
             } catch (error: Exception) {
@@ -309,7 +473,8 @@ class LiveAvatarActivity : FragmentActivity() {
             .addOnFailureListener(
                 ContextCompat.getMainExecutor(this)
             ) {
-                statusText.text = "Face detection is having trouble."
+                statusText.text =
+                    "Face detection is having trouble."
             }
             .addOnCompleteListener {
                 imageProxy.close()
@@ -319,8 +484,10 @@ class LiveAvatarActivity : FragmentActivity() {
     private fun updateTracking(faces: List<Face>) {
         if (faces.isEmpty()) {
             statusText.text = "Searching for your face..."
+
             trackingText.text =
                 "Face: Not detected\nHead: --\nEyes: --\nExpression: --"
+
             return
         }
 
@@ -334,21 +501,23 @@ class LiveAvatarActivity : FragmentActivity() {
         val rightEye = face.rightEyeOpenProbability
         val smile = face.smilingProbability
 
-        val eyeText = if (leftEye != null && rightEye != null) {
-            "Left ${percent(leftEye)} • Right ${percent(rightEye)}"
-        } else {
-            "Measuring..."
-        }
-
-        val expressionText = if (smile != null) {
-            if (smile > 0.65f) {
-                "Smiling"
+        val eyeText =
+            if (leftEye != null && rightEye != null) {
+                "Left ${percent(leftEye)} • Right ${percent(rightEye)}"
             } else {
-                "Neutral / relaxed"
-            } + " (${percent(smile)})"
-        } else {
-            "Measuring..."
-        }
+                "Measuring..."
+            }
+
+        val expressionText =
+            if (smile != null) {
+                if (smile > 0.65f) {
+                    "Smiling"
+                } else {
+                    "Neutral / relaxed"
+                } + " (${percent(smile)})"
+            } else {
+                "Measuring..."
+            }
 
         statusText.text = "FACE DETECTED • TRACKING ACTIVE"
 

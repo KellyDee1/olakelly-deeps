@@ -1,20 +1,25 @@
 package com.olakelly.deeps
 
-import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.InputType
 import android.view.Gravity
 import android.widget.*
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 import kotlin.concurrent.thread
 
-class MainActivity : Activity() {
+class MainActivity : FragmentActivity() {
 
     private val api = "https://olakelly-deeps.archleevibez.workers.dev"
     private val bg = Color.rgb(9, 12, 25)
@@ -36,9 +41,46 @@ class MainActivity : Activity() {
     private var username = ""
     private var userRole = "user"
 
+    private var appReady = false
+    private var needsUnlock = false
+    private var lockPromptShown = false
+    private var signingOut = false
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        needsUnlock = !sessionCookie.isNullOrBlank()
         checkSession()
+    }
+
+    override fun onStart() {
+        super.onStart()
+
+        if (appReady && needsUnlock && !signingOut) {
+            showLockScreen()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+
+        if (appReady && !sessionCookie.isNullOrBlank() && !signingOut) {
+            needsUnlock = true
+            lockPromptShown = false
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (!sessionCookie.isNullOrBlank() && appReady) {
+            needsUnlock = true
+            lockPromptShown = false
+            moveTaskToBack(true)
+        } else {
+            super.onBackPressed()
+        }
     }
 
     private fun dp(value: Int): Int =
@@ -62,7 +104,8 @@ class MainActivity : Activity() {
         body: JSONObject? = null,
         cookie: String? = null
     ): JSONObject {
-        val connection = URL("$api$path").openConnection() as HttpURLConnection
+        val connection =
+            URL("$api$path").openConnection() as HttpURLConnection
 
         try {
             connection.requestMethod = method
@@ -76,7 +119,10 @@ class MainActivity : Activity() {
 
             if (body != null) {
                 connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
+                connection.setRequestProperty(
+                    "Content-Type",
+                    "application/json"
+                )
                 connection.outputStream.use {
                     it.write(body.toString().toByteArray(Charsets.UTF_8))
                 }
@@ -102,6 +148,7 @@ class MainActivity : Activity() {
                 } catch (_: Exception) {
                     "Request failed ($status)"
                 }
+
                 throw Exception(message)
             }
 
@@ -115,6 +162,7 @@ class MainActivity : Activity() {
         val cookie = sessionCookie
 
         if (cookie.isNullOrBlank()) {
+            appReady = true
             showLogin()
             return
         }
@@ -122,6 +170,7 @@ class MainActivity : Activity() {
         thread {
             try {
                 val result = request("/api/me", cookie = cookie)
+
                 val user = result.optJSONObject("user")
                     ?: throw Exception("Session expired")
 
@@ -129,11 +178,20 @@ class MainActivity : Activity() {
                 userRole = user.optString("role", "user")
 
                 runOnUiThread {
-                    showDashboard()
+                    appReady = true
+
+                    if (needsUnlock) {
+                        showLockScreen()
+                    } else {
+                        showDashboard()
+                    }
                 }
             } catch (_: Exception) {
                 sessionCookie = null
+
                 runOnUiThread {
+                    appReady = true
+                    needsUnlock = false
                     showLogin()
                 }
             }
@@ -200,54 +258,7 @@ class MainActivity : Activity() {
             setBackgroundColor(panel)
         }
 
-        var passwordVisible = false
-
-        val eyeButton = TextView(this).apply {
-            text = "👁"
-            textSize = 23f
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            setPadding(dp(12), 0, dp(12), 0)
-            contentDescription = "Show password"
-            isClickable = true
-            isFocusable = true
-        }
-
-        eyeButton.setOnClickListener {
-            passwordVisible = !passwordVisible
-
-            val cursor = passwordInput.selectionStart
-
-            passwordInput.inputType = if (passwordVisible) {
-                InputType.TYPE_CLASS_TEXT or
-                    InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            } else {
-                InputType.TYPE_CLASS_TEXT or
-                    InputType.TYPE_TEXT_VARIATION_PASSWORD
-            }
-
-            passwordInput.setSelection(
-                cursor.coerceIn(0, passwordInput.text.length)
-            )
-
-            eyeButton.text = if (passwordVisible) "🙈" else "👁"
-            eyeButton.contentDescription =
-                if (passwordVisible) "Hide password" else "Show password"
-        }
-
-        val passwordRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(panel)
-            addView(
-                passwordInput,
-                LinearLayout.LayoutParams(0, dp(54), 1f)
-            )
-            addView(
-                eyeButton,
-                LinearLayout.LayoutParams(dp(55), dp(54))
-            )
-        }
+        val passwordRow = createPasswordRow(passwordInput)
 
         val message = TextView(this).apply {
             textSize = 13f
@@ -311,91 +322,472 @@ class MainActivity : Activity() {
             loginButton.text = "Signing in..."
             message.text = ""
 
-            thread {
+            authenticate(name, password) { error ->
+                if (error == null) {
+                    needsUnlock = false
+                    appReady = true
+                    showDashboard()
+                } else {
+                    message.text = error
+                    loginButton.isEnabled = true
+                    loginButton.text = "SIGN IN"
+                }
+            }
+        }
+
+        setContentView(root)
+    }
+
+    private fun authenticate(
+        name: String,
+        password: String,
+        callback: (String?) -> Unit
+    ) {
+        thread {
+            try {
+                val body = JSONObject().apply {
+                    put("username", name)
+                    put("password", password)
+                    put("deviceId", deviceId())
+                }
+
+                val connection =
+                    URL("$api/api/login").openConnection() as HttpURLConnection
+
+                val result: JSONObject
+                var receivedCookie: String? = null
+
                 try {
-                    val body = JSONObject().apply {
-                        put("username", name)
-                        put("password", password)
-                        put("deviceId", deviceId())
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 15000
+                    connection.doOutput = true
+
+                    connection.setRequestProperty(
+                        "Content-Type",
+                        "application/json"
+                    )
+
+                    connection.setRequestProperty(
+                        "Accept",
+                        "application/json"
+                    )
+
+                    connection.outputStream.use {
+                        it.write(body.toString().toByteArray())
                     }
 
-                    val connection = URL("$api/api/login")
-                        .openConnection() as HttpURLConnection
+                    val status = connection.responseCode
 
-                    val result: JSONObject
-                    var receivedCookie: String? = null
+                    receivedCookie = connection.getHeaderField("Set-Cookie")
+                        ?.substringBefore(";")
 
-                    try {
-                        connection.requestMethod = "POST"
-                        connection.connectTimeout = 15000
-                        connection.readTimeout = 15000
-                        connection.doOutput = true
-                        connection.setRequestProperty(
-                            "Content-Type",
-                            "application/json"
-                        )
-                        connection.setRequestProperty(
-                            "Accept",
-                            "application/json"
-                        )
-
-                        connection.outputStream.use {
-                            it.write(body.toString().toByteArray())
-                        }
-
-                        val status = connection.responseCode
-                        receivedCookie = connection.getHeaderField("Set-Cookie")
-                            ?.substringBefore(";")
-
-                        val stream = if (status in 200..299) {
-                            connection.inputStream
-                        } else {
-                            connection.errorStream
-                        }
-
-                        val response = stream?.bufferedReader()?.use {
-                            it.readText()
-                        } ?: "{}"
-
-                        if (status !in 200..299) {
-                            throw Exception(
-                                JSONObject(response).optString(
-                                    "error",
-                                    "Sign-in failed ($status)"
-                                )
-                            )
-                        }
-
-                        result = JSONObject(response)
-                    } finally {
-                        connection.disconnect()
+                    val stream = if (status in 200..299) {
+                        connection.inputStream
+                    } else {
+                        connection.errorStream
                     }
 
-                    if (receivedCookie.isNullOrBlank()) {
+                    val response = stream?.bufferedReader()?.use {
+                        it.readText()
+                    } ?: "{}"
+
+                    if (status !in 200..299) {
                         throw Exception(
-                            "The server did not return a login session."
+                            JSONObject(response).optString(
+                                "error",
+                                "Sign-in failed ($status)"
+                            )
                         )
                     }
 
-                    sessionCookie = receivedCookie
+                    result = JSONObject(response)
+                } finally {
+                    connection.disconnect()
+                }
 
-                    val user = result.optJSONObject("user")
-                        ?: throw Exception(
-                            "Account information was not returned."
-                        )
+                if (receivedCookie.isNullOrBlank()) {
+                    throw Exception("The server did not return a login session.")
+                }
 
-                    username = user.optString("username", name)
-                    userRole = user.optString("role", "user")
+                val user = result.optJSONObject("user")
+                    ?: throw Exception("Account information was not returned.")
 
-                    runOnUiThread {
-                        showDashboard()
+                sessionCookie = receivedCookie
+                username = user.optString("username", name)
+                userRole = user.optString("role", "user")
+
+                runOnUiThread {
+                    callback(null)
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    callback(error.message ?: "Unable to sign in.")
+                }
+            }
+        }
+    }
+
+    private fun createPasswordRow(passwordInput: EditText): LinearLayout {
+        var passwordVisible = false
+
+        val eyeButton = TextView(this).apply {
+            text = "👁"
+            textSize = 23f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            setPadding(dp(12), 0, dp(12), 0)
+            contentDescription = "Show password"
+            isClickable = true
+            isFocusable = true
+        }
+
+        eyeButton.setOnClickListener {
+            passwordVisible = !passwordVisible
+            val cursor = passwordInput.selectionStart
+
+            passwordInput.inputType = if (passwordVisible) {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            } else {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+
+            passwordInput.setSelection(
+                cursor.coerceIn(0, passwordInput.text.length)
+            )
+
+            eyeButton.text = if (passwordVisible) "🙈" else "👁"
+            eyeButton.contentDescription =
+                if (passwordVisible) "Hide password" else "Show password"
+        }
+
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(panel)
+
+            addView(
+                passwordInput,
+                LinearLayout.LayoutParams(0, dp(54), 1f)
+            )
+
+            addView(
+                eyeButton,
+                LinearLayout.LayoutParams(dp(55), dp(54))
+            )
+        }
+    }
+
+    private fun showLockScreen() {
+        if (sessionCookie.isNullOrBlank()) {
+            showLogin()
+            return
+        }
+
+        lockPromptShown = false
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(28), dp(28), dp(28), dp(28))
+            setBackgroundColor(bg)
+        }
+
+        val brand = TextView(this).apply {
+            text = "OLAKELLY DEEPS"
+            textSize = 26f
+            setTextColor(white)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+
+        val lockIcon = TextView(this).apply {
+            text = "🔒"
+            textSize = 48f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(35), 0, dp(18))
+        }
+
+        val heading = TextView(this).apply {
+            text = "App Locked"
+            textSize = 25f
+            setTextColor(white)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+
+        val description = TextView(this).apply {
+            text = "Welcome back, $username.\nAuthenticate to continue."
+            textSize = 14f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(30))
+        }
+
+        val biometricButton = Button(this).apply {
+            text = "UNLOCK WITH FINGERPRINT"
+            isAllCaps = false
+            setTextColor(white)
+            setBackgroundColor(accent)
+        }
+
+        val passwordButton = Button(this).apply {
+            text = "USE PASSWORD INSTEAD"
+            isAllCaps = false
+            setTextColor(white)
+            setBackgroundColor(panel)
+        }
+
+        val biometricManager = BiometricManager.from(this)
+
+        val biometricAvailable =
+            biometricManager.canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+            ) == BiometricManager.BIOMETRIC_SUCCESS
+
+        biometricButton.isEnabled = biometricAvailable
+
+        if (!biometricAvailable) {
+            biometricButton.text = "FINGERPRINT NOT AVAILABLE"
+            biometricButton.alpha = 0.5f
+        }
+
+        root.addView(brand)
+        root.addView(lockIcon)
+        root.addView(heading)
+        root.addView(description)
+
+        root.addView(
+            biometricButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(54)
+            )
+        )
+
+        root.addView(
+            passwordButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(54)
+            ).apply {
+                topMargin = dp(12)
+            }
+        )
+
+        biometricButton.setOnClickListener {
+            launchBiometricPrompt()
+        }
+
+        passwordButton.setOnClickListener {
+            showPasswordLock()
+        }
+
+        setContentView(root)
+
+        if (biometricAvailable) {
+            mainHandler.postDelayed({
+                if (needsUnlock && !isFinishing) {
+                    launchBiometricPrompt()
+                }
+            }, 400)
+        } else {
+            showPasswordLock()
+        }
+    }
+
+    private fun launchBiometricPrompt() {
+        if (!needsUnlock || lockPromptShown) return
+
+        val manager = BiometricManager.from(this)
+
+        if (
+            manager.canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+            ) != BiometricManager.BIOMETRIC_SUCCESS
+        ) {
+            showPasswordLock()
+            return
+        }
+
+        lockPromptShown = true
+
+        val executor = ContextCompat.getMainExecutor(this)
+
+        val biometricPrompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+
+                override fun onAuthenticationSucceeded(
+                    result: BiometricPrompt.AuthenticationResult
+                ) {
+                    super.onAuthenticationSucceeded(result)
+
+                    lockPromptShown = false
+                    needsUnlock = false
+                    showDashboard()
+                }
+
+                override fun onAuthenticationError(
+                    errorCode: Int,
+                    errString: CharSequence
+                ) {
+                    super.onAuthenticationError(errorCode, errString)
+
+                    lockPromptShown = false
+
+                    if (
+                        errorCode ==
+                        BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                    ) {
+                        showPasswordLock()
+                    } else if (needsUnlock) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            errString,
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
-                } catch (error: Exception) {
-                    runOnUiThread {
-                        message.text = error.message ?: "Unable to sign in."
-                        loginButton.isEnabled = true
-                        loginButton.text = "SIGN IN"
-                    }
+                }
+
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Fingerprint not recognised. Try again.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock OLAKELLY DEEPS")
+            .setSubtitle("Verify your fingerprint or supported biometric")
+            .setNegativeButtonText("Use password")
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+            )
+            .build()
+
+        biometricPrompt.authenticate(promptInfo)
+    }
+
+    private fun showPasswordLock() {
+        lockPromptShown = false
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(25), dp(25), dp(25), dp(25))
+            setBackgroundColor(bg)
+        }
+
+        val brand = TextView(this).apply {
+            text = "OLAKELLY DEEPS"
+            textSize = 26f
+            setTextColor(white)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+
+        val heading = TextView(this).apply {
+            text = "Unlock your account"
+            textSize = 24f
+            setTextColor(white)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(25), 0, dp(10))
+        }
+
+        val description = TextView(this).apply {
+            text = "Enter your account password to continue."
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(20))
+        }
+
+        val usernameDisplay = TextView(this).apply {
+            text = "Account: $username"
+            textSize = 15f
+            setTextColor(muted)
+            setPadding(0, 0, 0, dp(15))
+        }
+
+        val passwordInput = EditText(this).apply {
+            hint = "Password"
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+            textSize = 16f
+            setTextColor(white)
+            setHintTextColor(muted)
+            setPadding(dp(15), dp(14), dp(15), dp(14))
+            setBackgroundColor(panel)
+        }
+
+        val message = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.rgb(255, 110, 110))
+            setPadding(0, dp(12), 0, dp(8))
+        }
+
+        val unlockButton = Button(this).apply {
+            text = "UNLOCK"
+            isAllCaps = false
+            setTextColor(white)
+            setBackgroundColor(accent)
+        }
+
+        val passwordRow = createPasswordRow(passwordInput)
+
+        root.addView(brand)
+        root.addView(heading)
+        root.addView(description)
+        root.addView(usernameDisplay)
+
+        root.addView(
+            passwordRow,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(54)
+            )
+        )
+
+        root.addView(message)
+
+        root.addView(
+            unlockButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(54)
+            ).apply {
+                topMargin = dp(12)
+            }
+        )
+
+        unlockButton.setOnClickListener {
+            val password = passwordInput.text.toString()
+
+            if (password.isBlank()) {
+                message.text = "Enter your password."
+                return@setOnClickListener
+            }
+
+            unlockButton.isEnabled = false
+            unlockButton.text = "Checking..."
+
+            authenticate(username, password) { error ->
+                if (error == null) {
+                    needsUnlock = false
+                    showDashboard()
+                } else {
+                    message.text = error
+                    unlockButton.isEnabled = true
+                    unlockButton.text = "UNLOCK"
                 }
             }
         }
@@ -404,6 +796,9 @@ class MainActivity : Activity() {
     }
 
     private fun showDashboard() {
+        needsUnlock = false
+        lockPromptShown = false
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
@@ -604,8 +999,17 @@ class MainActivity : Activity() {
     }
 
     private fun signOut() {
+        signingOut = true
+
         val cookie = sessionCookie
         sessionCookie = null
+
+        needsUnlock = false
+        appReady = false
+        username = ""
+        userRole = "user"
+
+        showLogin()
 
         thread {
             try {
@@ -618,10 +1022,10 @@ class MainActivity : Activity() {
                 }
             } catch (_: Exception) {
             }
-        }
 
-        username = ""
-        userRole = "user"
-        showLogin()
+            runOnUiThread {
+                signingOut = false
+            }
+        }
     }
 }

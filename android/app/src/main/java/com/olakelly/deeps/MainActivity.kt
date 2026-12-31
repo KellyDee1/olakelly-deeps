@@ -5,8 +5,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
+import android.text.InputType
 import android.view.Gravity
-import android.view.View
 import android.widget.*
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -76,10 +76,7 @@ class MainActivity : Activity() {
 
             if (body != null) {
                 connection.doOutput = true
-                connection.setRequestProperty(
-                    "Content-Type",
-                    "application/json"
-                )
+                connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use {
                     it.write(body.toString().toByteArray(Charsets.UTF_8))
                 }
@@ -124,11 +121,7 @@ class MainActivity : Activity() {
 
         thread {
             try {
-                val result = request(
-                    "/api/me",
-                    cookie = cookie
-                )
-
+                val result = request("/api/me", cookie = cookie)
                 val user = result.optJSONObject("user")
                     ?: throw Exception("Session expired")
 
@@ -197,13 +190,63 @@ class MainActivity : Activity() {
 
         val passwordInput = EditText(this).apply {
             hint = "Password"
-            inputType = 129
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
             textSize = 16f
             setTextColor(white)
             setHintTextColor(muted)
             setPadding(dp(15), dp(14), dp(15), dp(14))
             setBackgroundColor(panel)
+        }
+
+        var passwordVisible = false
+
+        val eyeButton = TextView(this).apply {
+            text = "👁"
+            textSize = 23f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            setPadding(dp(12), 0, dp(12), 0)
+            contentDescription = "Show password"
+            isClickable = true
+            isFocusable = true
+        }
+
+        eyeButton.setOnClickListener {
+            passwordVisible = !passwordVisible
+
+            val cursor = passwordInput.selectionStart
+
+            passwordInput.inputType = if (passwordVisible) {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            } else {
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+
+            passwordInput.setSelection(
+                cursor.coerceIn(0, passwordInput.text.length)
+            )
+
+            eyeButton.text = if (passwordVisible) "🙈" else "👁"
+            eyeButton.contentDescription =
+                if (passwordVisible) "Hide password" else "Show password"
+        }
+
+        val passwordRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(panel)
+            addView(
+                passwordInput,
+                LinearLayout.LayoutParams(0, dp(54), 1f)
+            )
+            addView(
+                eyeButton,
+                LinearLayout.LayoutParams(dp(55), dp(54))
+            )
         }
 
         val message = TextView(this).apply {
@@ -236,7 +279,7 @@ class MainActivity : Activity() {
         )
 
         root.addView(
-            passwordInput,
+            passwordRow,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(54)
@@ -329,13 +372,17 @@ class MainActivity : Activity() {
                     }
 
                     if (receivedCookie.isNullOrBlank()) {
-                        throw Exception("The server did not return a login session.")
+                        throw Exception(
+                            "The server did not return a login session."
+                        )
                     }
 
                     sessionCookie = receivedCookie
 
                     val user = result.optJSONObject("user")
-                        ?: throw Exception("Account information was not returned.")
+                        ?: throw Exception(
+                            "Account information was not returned."
+                        )
 
                     username = user.optString("username", name)
                     userRole = user.optString("role", "user")
@@ -558,7 +605,6 @@ class MainActivity : Activity() {
 
     private fun signOut() {
         val cookie = sessionCookie
-
         sessionCookie = null
 
         thread {

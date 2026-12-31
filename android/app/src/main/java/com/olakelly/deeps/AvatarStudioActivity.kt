@@ -50,13 +50,13 @@ class AvatarStudioActivity : FragmentActivity() {
                             Intent.FLAG_GRANT_READ_URI_PERMISSION
                         )
                     } catch (_: Exception) {
-                        // Continue even if persistent permission is unavailable.
                     }
 
                     displayPhoto(uri)
 
                 } catch (error: Exception) {
                     status.text = "Unable to load this photo. Please try another."
+
                     Toast.makeText(
                         this,
                         "Could not display this photo.",
@@ -89,7 +89,10 @@ class AvatarStudioActivity : FragmentActivity() {
             text = value
             textSize = size
             setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+
+            if (bold) {
+                typeface = Typeface.DEFAULT_BOLD
+            }
         }
     }
 
@@ -109,7 +112,9 @@ class AvatarStudioActivity : FragmentActivity() {
                 contentResolver,
                 uri
             )
+
             ImageDecoder.decodeBitmap(source)
+
         } else {
             val stream = contentResolver.openInputStream(uri)
                 ?: throw Exception("Unable to open image")
@@ -125,10 +130,18 @@ class AvatarStudioActivity : FragmentActivity() {
         val bitmap = decodePhoto(uri)
 
         selectedPhoto = uri
+
+        // Remove the placeholder camera icon and colour filter.
+        preview.setImageDrawable(null)
+        preview.clearColorFilter()
+
+        // Display the actual uploaded photograph.
+        preview.scaleType = ImageView.ScaleType.FIT_CENTER
+        preview.setBackgroundColor(Color.rgb(34, 39, 61))
         preview.setImageBitmap(bitmap)
-        preview.scaleType = ImageView.ScaleType.CENTER_CROP
 
         status.text = "Photo loaded successfully."
+
         saveButton.isEnabled = true
         saveButton.alpha = 1f
     }
@@ -148,10 +161,16 @@ class AvatarStudioActivity : FragmentActivity() {
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(28))
+            setPadding(
+                dp(20),
+                dp(20),
+                dp(20),
+                dp(28)
+            )
         }
 
         val back = makeButton("←  BACK TO DASHBOARD")
+
         back.setOnClickListener {
             finish()
         }
@@ -180,7 +199,12 @@ class AvatarStudioActivity : FragmentActivity() {
         val photoCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(16), dp(18), dp(16), dp(18))
+            setPadding(
+                dp(16),
+                dp(18),
+                dp(16),
+                dp(18)
+            )
             background = rounded(panel)
         }
 
@@ -231,6 +255,7 @@ class AvatarStudioActivity : FragmentActivity() {
         )
 
         saveButton = makeButton("SAVE MY AVATAR")
+
         saveButton.isEnabled = false
         saveButton.alpha = 0.5f
 
@@ -271,6 +296,7 @@ class AvatarStudioActivity : FragmentActivity() {
 
         scroll.addView(content)
         root.addView(scroll)
+
         setContentView(root)
 
         val savedUri = prefs.getString("avatar_uri", null)

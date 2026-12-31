@@ -14,7 +14,9 @@
         android:allowBackup="false"
         android:label="OLAKELLY DEEPS"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-
+<activity
+    android:name=".LiveAvatarActivity"
+    android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

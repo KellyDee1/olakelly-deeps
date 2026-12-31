@@ -41,8 +41,7 @@ jobs:
 
       - name: Build APK
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
-
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
       - name: Publish direct APK download
         uses: softprops/action-gh-release@v2
         with:

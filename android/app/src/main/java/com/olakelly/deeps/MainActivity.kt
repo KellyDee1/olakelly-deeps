@@ -20,6 +20,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 import kotlin.concurrent.thread
+import android.content.Intent
 
 class MainActivity : FragmentActivity() {
 
@@ -1147,15 +1148,22 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun openFeature(
-        heading: String,
-        description: String
-    ) {
-        Toast.makeText(
-            this,
-            "$heading workspace is coming next.",
-            Toast.LENGTH_SHORT
-        ).show()
+    heading: String,
+    description: String
+) {
+    if (heading.equals("LIVE AVATAR", ignoreCase = true)) {
+        startActivity(
+            Intent(this, LiveAvatarActivity::class.java)
+        )
+        return
     }
+
+    Toast.makeText(
+        this,
+        "$heading workspace is coming next.",
+        Toast.LENGTH_SHORT
+    ).show()
+}
 
     private fun signOut() {
         signingOut = true

@@ -17,4 +17,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "OLAKELLY-DEEPS"
 include(":app")
-

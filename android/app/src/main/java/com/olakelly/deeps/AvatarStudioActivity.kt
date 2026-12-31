@@ -1,11 +1,14 @@
-
 package com.olakelly.deeps
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
@@ -41,23 +44,23 @@ class AvatarStudioActivity : FragmentActivity() {
         ) { uri ->
             if (uri != null) {
                 try {
-                    contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
+                    try {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    } catch (_: Exception) {
+                        // Continue even if persistent permission is unavailable.
+                    }
 
-                    selectedPhoto = uri
-                    preview.setImageURI(uri)
-                    preview.scaleType = ImageView.ScaleType.CENTER_CROP
-                    status.text = "Photo selected successfully."
-                    saveButton.isEnabled = true
+                    displayPhoto(uri)
 
                 } catch (error: Exception) {
-                    status.text = "Unable to open this photo."
+                    status.text = "Unable to load this photo. Please try another."
                     Toast.makeText(
                         this,
-                        "Please choose another photo.",
-                        Toast.LENGTH_SHORT
+                        "Could not display this photo.",
+                        Toast.LENGTH_LONG
                     ).show()
                 }
             }
@@ -66,7 +69,10 @@ class AvatarStudioActivity : FragmentActivity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun rounded(color: Int, radius: Int = 18): GradientDrawable {
+    private fun rounded(
+        color: Int,
+        radius: Int = 18
+    ): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = dp(radius).toFloat()
@@ -97,6 +103,36 @@ class AvatarStudioActivity : FragmentActivity() {
         }
     }
 
+    private fun decodePhoto(uri: Uri): Bitmap {
+        return if (Build.VERSION.SDK_INT >= 28) {
+            val source = ImageDecoder.createSource(
+                contentResolver,
+                uri
+            )
+            ImageDecoder.decodeBitmap(source)
+        } else {
+            val stream = contentResolver.openInputStream(uri)
+                ?: throw Exception("Unable to open image")
+
+            stream.use {
+                BitmapFactory.decodeStream(it)
+                    ?: throw Exception("Unable to decode image")
+            }
+        }
+    }
+
+    private fun displayPhoto(uri: Uri) {
+        val bitmap = decodePhoto(uri)
+
+        selectedPhoto = uri
+        preview.setImageBitmap(bitmap)
+        preview.scaleType = ImageView.ScaleType.CENTER_CROP
+
+        status.text = "Photo loaded successfully."
+        saveButton.isEnabled = true
+        saveButton.alpha = 1f
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         showStudio()
@@ -116,7 +152,9 @@ class AvatarStudioActivity : FragmentActivity() {
         }
 
         val back = makeButton("←  BACK TO DASHBOARD")
-        back.setOnClickListener { finish() }
+        back.setOnClickListener {
+            finish()
+        }
 
         content.addView(
             back,
@@ -177,7 +215,6 @@ class AvatarStudioActivity : FragmentActivity() {
         }
 
         photoCard.addView(status)
-
         content.addView(photoCard)
 
         val uploadButton = makeButton("UPLOAD MY PHOTO")
@@ -208,21 +245,6 @@ class AvatarStudioActivity : FragmentActivity() {
             }
         )
 
-        val savedUri = prefs.getString("avatar_uri", null)
-
-        if (!savedUri.isNullOrBlank()) {
-            try {
-                selectedPhoto = Uri.parse(savedUri)
-                preview.setImageURI(selectedPhoto)
-                preview.scaleType = ImageView.ScaleType.CENTER_CROP
-                status.text = "Your saved avatar is loaded."
-                saveButton.isEnabled = true
-                saveButton.alpha = 1f
-            } catch (_: Exception) {
-                status.text = "Choose a new photo to create your avatar."
-            }
-        }
-
         content.addView(
             makeText("AVATAR LIBRARY", 19f, white, true).apply {
                 setPadding(0, dp(30), 0, dp(8))
@@ -231,7 +253,7 @@ class AvatarStudioActivity : FragmentActivity() {
 
         content.addView(
             makeText(
-                "Choose from a collection of realistic human avatars. The selectable avatar gallery is the next stage of development.",
+                "Choose from a collection of realistic human avatars. The selectable avatar gallery is the next development stage.",
                 13f,
                 muted
             )
@@ -239,7 +261,7 @@ class AvatarStudioActivity : FragmentActivity() {
 
         content.addView(
             makeText(
-                "Your uploaded photo stays on this device in this first version. AI avatar generation and live animation will be connected in later stages.",
+                "Your uploaded photo is stored on this device in this version. AI avatar generation and live animation will be connected in later stages.",
                 11f,
                 muted
             ).apply {
@@ -250,6 +272,17 @@ class AvatarStudioActivity : FragmentActivity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+
+        val savedUri = prefs.getString("avatar_uri", null)
+
+        if (!savedUri.isNullOrBlank()) {
+            try {
+                displayPhoto(Uri.parse(savedUri))
+                status.text = "Your saved avatar is loaded."
+            } catch (_: Exception) {
+                status.text = "Choose a new photo to create your avatar."
+            }
+        }
     }
 
     private fun saveAvatar() {
@@ -260,6 +293,7 @@ class AvatarStudioActivity : FragmentActivity() {
             .apply()
 
         status.text = "Your avatar photo has been saved."
+
         Toast.makeText(
             this,
             "Avatar photo saved successfully!",

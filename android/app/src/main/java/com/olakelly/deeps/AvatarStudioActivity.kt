@@ -32,11 +32,60 @@ class AvatarStudioActivity : FragmentActivity() {
         getSharedPreferences("deeps_avatar", MODE_PRIVATE)
     }
 
+    private data class AvatarProfile(
+        val id: String,
+        val name: String,
+        val region: String,
+        val description: String
+    )
+
+    private val avatars = listOf(
+        AvatarProfile(
+            "african_man_1",
+            "African Man 1",
+            "African",
+            "Male • Modern casual style"
+        ),
+        AvatarProfile(
+            "african_man_2",
+            "African Man 2",
+            "African",
+            "Male • Smart professional style"
+        ),
+        AvatarProfile(
+            "african_woman_1",
+            "African Woman",
+            "African",
+            "Female • Elegant modern style"
+        ),
+        AvatarProfile(
+            "american_man_1",
+            "American Man 1",
+            "American",
+            "Male • Modern casual style"
+        ),
+        AvatarProfile(
+            "american_man_2",
+            "American Man 2",
+            "American",
+            "Male • Smart professional style"
+        ),
+        AvatarProfile(
+            "american_woman_1",
+            "American Woman",
+            "American",
+            "Female • Elegant modern style"
+        )
+    )
+
     private var selectedPhoto: Uri? = null
+    private var selectedAvatarId: String? = null
 
     private lateinit var preview: ImageView
+    private lateinit var previewLabel: TextView
     private lateinit var status: TextView
     private lateinit var saveButton: Button
+    private lateinit var avatarList: LinearLayout
 
     private val photoPicker =
         registerForActivityResult(
@@ -54,8 +103,9 @@ class AvatarStudioActivity : FragmentActivity() {
 
                     displayPhoto(uri)
 
-                } catch (error: Exception) {
-                    status.text = "Unable to load this photo. Please try another."
+                } catch (_: Exception) {
+                    status.text =
+                        "Unable to load this photo. Please try another."
 
                     Toast.makeText(
                         this,
@@ -112,9 +162,7 @@ class AvatarStudioActivity : FragmentActivity() {
                 contentResolver,
                 uri
             )
-
             ImageDecoder.decodeBitmap(source)
-
         } else {
             val stream = contentResolver.openInputStream(uri)
                 ?: throw Exception("Unable to open image")
@@ -130,20 +178,70 @@ class AvatarStudioActivity : FragmentActivity() {
         val bitmap = decodePhoto(uri)
 
         selectedPhoto = uri
+        selectedAvatarId = null
 
-        // Remove the placeholder camera icon and colour filter.
         preview.setImageDrawable(null)
         preview.clearColorFilter()
-
-        // Display the actual uploaded photograph.
         preview.scaleType = ImageView.ScaleType.FIT_CENTER
         preview.setBackgroundColor(Color.rgb(34, 39, 61))
         preview.setImageBitmap(bitmap)
+
+        previewLabel.text = "Your uploaded photograph"
 
         status.text = "Photo loaded successfully."
 
         saveButton.isEnabled = true
         saveButton.alpha = 1f
+
+        refreshAvatarButtons()
+    }
+
+    private fun displayLibraryAvatar(avatar: AvatarProfile) {
+        selectedPhoto = null
+        selectedAvatarId = avatar.id
+
+        preview.clearColorFilter()
+        preview.setImageResource(
+            android.R.drawable.ic_menu_myplaces
+        )
+        preview.setColorFilter(accent)
+        preview.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        preview.setBackgroundColor(Color.rgb(34, 39, 61))
+
+        previewLabel.text =
+            "${avatar.name}\n${avatar.region} • ${avatar.description}\nPortrait image will be added to the library."
+
+        status.text = "${avatar.name} selected. Save to keep this choice."
+
+        saveButton.isEnabled = true
+        saveButton.alpha = 1f
+
+        refreshAvatarButtons()
+    }
+
+    private fun refreshAvatarButtons() {
+        if (!::avatarList.isInitialized) return
+
+        for (i in 0 until avatarList.childCount) {
+            val button = avatarList.getChildAt(i) as? Button
+                ?: continue
+
+            val avatar = avatars.getOrNull(i)
+                ?: continue
+
+            val isSelected = selectedAvatarId == avatar.id
+
+            button.background = rounded(
+                if (isSelected) accent else panel,
+                14
+            )
+
+            button.text = if (isSelected) {
+                "✓ ${avatar.name}\n${avatar.region}"
+            } else {
+                "${avatar.name}\n${avatar.region}"
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -209,7 +307,7 @@ class AvatarStudioActivity : FragmentActivity() {
         }
 
         photoCard.addView(
-            makeText("YOUR PHOTO", 12f, accent, true)
+            makeText("SELECTED AVATAR PREVIEW", 12f, accent, true)
         )
 
         preview = ImageView(this).apply {
@@ -230,16 +328,70 @@ class AvatarStudioActivity : FragmentActivity() {
             }
         )
 
-        status = makeText(
-            "No photo selected yet.",
+        previewLabel = makeText(
+            "Choose an avatar or upload your own photo.",
             12f,
             muted
         ).apply {
             gravity = Gravity.CENTER
         }
 
+        photoCard.addView(previewLabel)
+
+        status = makeText(
+            "No avatar selected yet.",
+            12f,
+            muted
+        ).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, 0)
+        }
+
         photoCard.addView(status)
         content.addView(photoCard)
+
+        content.addView(
+            makeText("HUMAN AVATAR LIBRARY", 19f, white, true).apply {
+                setPadding(0, dp(28), 0, dp(8))
+            }
+        )
+
+        content.addView(
+            makeText(
+                "Choose from six profiles. African and American options are included.",
+                13f,
+                muted
+            )
+        )
+
+        avatarList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        avatars.forEach { avatar ->
+            val button = makeButton(
+                "${avatar.name}\n${avatar.region}"
+            )
+
+            button.gravity = Gravity.CENTER
+            button.textSize = 14f
+
+            button.setOnClickListener {
+                displayLibraryAvatar(avatar)
+            }
+
+            avatarList.addView(
+                button,
+                LinearLayout.LayoutParams(
+                    -1,
+                    dp(62)
+                ).apply {
+                    topMargin = dp(9)
+                }
+            )
+        }
+
+        content.addView(avatarList)
 
         val uploadButton = makeButton("UPLOAD MY PHOTO")
 
@@ -250,7 +402,7 @@ class AvatarStudioActivity : FragmentActivity() {
         content.addView(
             uploadButton,
             LinearLayout.LayoutParams(-1, dp(53)).apply {
-                topMargin = dp(18)
+                topMargin = dp(20)
             }
         )
 
@@ -271,26 +423,12 @@ class AvatarStudioActivity : FragmentActivity() {
         )
 
         content.addView(
-            makeText("AVATAR LIBRARY", 19f, white, true).apply {
-                setPadding(0, dp(30), 0, dp(8))
-            }
-        )
-
-        content.addView(
             makeText(
-                "Choose from a collection of realistic human avatars. The selectable avatar gallery is the next development stage.",
-                13f,
-                muted
-            )
-        )
-
-        content.addView(
-            makeText(
-                "Your uploaded photo is stored on this device in this version. AI avatar generation and live animation will be connected in later stages.",
+                "Your chosen profile or uploaded photo is saved on this device. Photorealistic portrait assets and live animation will be added in later development stages.",
                 11f,
                 muted
             ).apply {
-                setPadding(0, dp(20), 0, 0)
+                setPadding(0, dp(22), 0, 0)
             }
         )
 
@@ -299,30 +437,80 @@ class AvatarStudioActivity : FragmentActivity() {
 
         setContentView(root)
 
-        val savedUri = prefs.getString("avatar_uri", null)
+        loadSavedAvatar()
+    }
 
-        if (!savedUri.isNullOrBlank()) {
+    private fun loadSavedAvatar() {
+        val savedType = prefs.getString("avatar_type", null)
+
+        if (savedType == "photo") {
+            val savedUri = prefs.getString("avatar_uri", null)
+
+            if (!savedUri.isNullOrBlank()) {
+                try {
+                    displayPhoto(Uri.parse(savedUri))
+                    status.text = "Your saved photo is loaded."
+                    return
+                } catch (_: Exception) {
+                    status.text = "Choose a new photo to create your avatar."
+                }
+            }
+        }
+
+        if (savedType == "library") {
+            val savedId = prefs.getString("avatar_library_id", null)
+            val avatar = avatars.find { it.id == savedId }
+
+            if (avatar != null) {
+                displayLibraryAvatar(avatar)
+                status.text = "Your saved avatar selection is loaded."
+                return
+            }
+        }
+
+        val oldUri = prefs.getString("avatar_uri", null)
+
+        if (!oldUri.isNullOrBlank()) {
             try {
-                displayPhoto(Uri.parse(savedUri))
-                status.text = "Your saved avatar is loaded."
+                displayPhoto(Uri.parse(oldUri))
+                status.text = "Your saved photo is loaded."
             } catch (_: Exception) {
-                status.text = "Choose a new photo to create your avatar."
+                status.text = "Choose an avatar or upload a photo."
             }
         }
     }
 
     private fun saveAvatar() {
-        val uri = selectedPhoto ?: return
+        val photo = selectedPhoto
+        val avatarId = selectedAvatarId
 
-        prefs.edit()
-            .putString("avatar_uri", uri.toString())
-            .apply()
+        if (photo != null) {
+            prefs.edit()
+                .putString("avatar_type", "photo")
+                .putString("avatar_uri", photo.toString())
+                .remove("avatar_library_id")
+                .apply()
 
-        status.text = "Your avatar photo has been saved."
+            status.text = "Your uploaded avatar has been saved."
+
+        } else if (avatarId != null) {
+            prefs.edit()
+                .putString("avatar_type", "library")
+                .putString("avatar_library_id", avatarId)
+                .apply()
+
+            val avatar = avatars.find { it.id == avatarId }
+
+            status.text =
+                "${avatar?.name ?: "Avatar"} has been saved."
+
+        } else {
+            return
+        }
 
         Toast.makeText(
             this,
-            "Avatar photo saved successfully!",
+            "Avatar saved successfully!",
             Toast.LENGTH_SHORT
         ).show()
     }

@@ -6,8 +6,10 @@ import android.os.Looper
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
@@ -22,11 +24,14 @@ import kotlin.concurrent.thread
 class MainActivity : FragmentActivity() {
 
     private val api = "https://olakelly-deeps.archleevibez.workers.dev"
-    private val bg = Color.rgb(9, 12, 25)
-    private val panel = Color.rgb(22, 28, 48)
+
+    private val bg = Color.rgb(9, 12, 27)
+    private val panel = Color.rgb(22, 28, 49)
     private val white = Color.WHITE
-    private val muted = Color.rgb(170, 180, 200)
-    private val accent = Color.rgb(115, 100, 255)
+    private val muted = Color.rgb(164, 175, 198)
+    private val accent = Color.rgb(139, 113, 255)
+    private val purple = Color.rgb(49, 38, 100)
+    private val border = Color.rgb(48, 53, 79)
 
     private val prefs by lazy {
         getSharedPreferences("deeps_session", MODE_PRIVATE)
@@ -50,14 +55,12 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         needsUnlock = !sessionCookie.isNullOrBlank()
         checkSession()
     }
 
     override fun onStart() {
         super.onStart()
-
         if (appReady && needsUnlock && !signingOut) {
             showLockScreen()
         }
@@ -65,7 +68,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-
         if (appReady && !sessionCookie.isNullOrBlank() && !signingOut) {
             needsUnlock = true
             lockPromptShown = false
@@ -85,6 +87,47 @@ class MainActivity : FragmentActivity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    private fun rounded(
+        color: Int,
+        radius: Int = 18,
+        stroke: Int = Color.TRANSPARENT
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+            if (stroke != Color.TRANSPARENT) {
+                setStroke(dp(1), stroke)
+            }
+        }
+    }
+
+    private fun gradientBackground(): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.rgb(48, 38, 103),
+                Color.rgb(25, 28, 63),
+                Color.rgb(18, 25, 47)
+            )
+        ).apply {
+            cornerRadius = dp(24).toFloat()
+        }
+    }
+
+    private fun text(
+        value: String,
+        size: Float,
+        color: Int,
+        bold: Boolean = false
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
+    }
 
     private fun deviceId(): String {
         val androidId = Settings.Secure.getString(
@@ -148,7 +191,6 @@ class MainActivity : FragmentActivity() {
                 } catch (_: Exception) {
                     "Request failed ($status)"
                 }
-
                 throw Exception(message)
             }
 
@@ -170,7 +212,6 @@ class MainActivity : FragmentActivity() {
         thread {
             try {
                 val result = request("/api/me", cookie = cookie)
-
                 val user = result.optJSONObject("user")
                     ?: throw Exception("Session expired")
 
@@ -179,16 +220,11 @@ class MainActivity : FragmentActivity() {
 
                 runOnUiThread {
                     appReady = true
-
-                    if (needsUnlock) {
-                        showLockScreen()
-                    } else {
-                        showDashboard()
-                    }
+                    if (needsUnlock) showLockScreen()
+                    else showDashboard()
                 }
             } catch (_: Exception) {
                 sessionCookie = null
-
                 runOnUiThread {
                     appReady = true
                     needsUnlock = false
@@ -206,33 +242,27 @@ class MainActivity : FragmentActivity() {
             setBackgroundColor(bg)
         }
 
-        val brand = TextView(this).apply {
-            text = "OLAKELLY DEEPS"
-            textSize = 27f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
+        val brand = text("OLAKELLY DEEPS", 28f, white, true).apply {
             gravity = Gravity.CENTER
         }
 
-        val subtitle = TextView(this).apply {
-            text = "Your private AI identity platform"
-            textSize = 14f
-            setTextColor(muted)
+        val subtitle = text(
+            "YOUR PRIVATE AI IDENTITY PLATFORM",
+            11f,
+            accent,
+            true
+        ).apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(35))
+            setPadding(0, dp(9), 0, dp(38))
         }
 
-        val heading = TextView(this).apply {
-            text = "Welcome back"
-            textSize = 23f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-        }
+        val heading = text("Welcome back", 25f, white, true)
 
-        val description = TextView(this).apply {
-            text = "Sign in to continue to your workspace."
-            textSize = 14f
-            setTextColor(muted)
+        val description = text(
+            "Sign in to continue to your private workspace.",
+            14f,
+            muted
+        ).apply {
             setPadding(0, dp(8), 0, dp(22))
         }
 
@@ -243,7 +273,7 @@ class MainActivity : FragmentActivity() {
             setTextColor(white)
             setHintTextColor(muted)
             setPadding(dp(15), dp(14), dp(15), dp(14))
-            setBackgroundColor(panel)
+            background = rounded(panel, 14)
         }
 
         val passwordInput = EditText(this).apply {
@@ -255,23 +285,19 @@ class MainActivity : FragmentActivity() {
             setTextColor(white)
             setHintTextColor(muted)
             setPadding(dp(15), dp(14), dp(15), dp(14))
-            setBackgroundColor(panel)
+            background = rounded(panel, 14)
         }
 
         val passwordRow = createPasswordRow(passwordInput)
 
-        val message = TextView(this).apply {
-            textSize = 13f
-            setTextColor(Color.rgb(255, 110, 110))
-            setPadding(0, dp(12), 0, dp(8))
-        }
+        val message = text("", 13f, Color.rgb(255, 110, 110))
 
         val loginButton = Button(this).apply {
             text = "SIGN IN"
-            textSize = 15f
             isAllCaps = false
+            textSize = 15f
             setTextColor(white)
-            setBackgroundColor(accent)
+            background = rounded(accent, 15)
         }
 
         root.addView(brand)
@@ -282,30 +308,21 @@ class MainActivity : FragmentActivity() {
         root.addView(
             usernameInput,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(54)
-            ).apply {
-                bottomMargin = dp(14)
-            }
+                -1, dp(55)
+            ).apply { bottomMargin = dp(14) }
         )
 
         root.addView(
             passwordRow,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(54)
-            )
+            LinearLayout.LayoutParams(-1, dp(55))
         )
 
         root.addView(message)
 
         root.addView(
             loginButton,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(54)
-            ).apply {
-                topMargin = dp(15)
+            LinearLayout.LayoutParams(-1, dp(55)).apply {
+                topMargin = dp(18)
             }
         )
 
@@ -367,7 +384,6 @@ class MainActivity : FragmentActivity() {
                         "Content-Type",
                         "application/json"
                     )
-
                     connection.setRequestProperty(
                         "Accept",
                         "application/json"
@@ -378,7 +394,6 @@ class MainActivity : FragmentActivity() {
                     }
 
                     val status = connection.responseCode
-
                     receivedCookie = connection.getHeaderField("Set-Cookie")
                         ?.substringBefore(";")
 
@@ -417,9 +432,7 @@ class MainActivity : FragmentActivity() {
                 username = user.optString("username", name)
                 userRole = user.optString("role", "user")
 
-                runOnUiThread {
-                    callback(null)
-                }
+                runOnUiThread { callback(null) }
             } catch (error: Exception) {
                 runOnUiThread {
                     callback(error.message ?: "Unable to sign in.")
@@ -433,11 +446,10 @@ class MainActivity : FragmentActivity() {
 
         val eyeButton = TextView(this).apply {
             text = "👁"
-            textSize = 23f
+            textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(white)
             setPadding(dp(12), 0, dp(12), 0)
-            contentDescription = "Show password"
             isClickable = true
             isFocusable = true
         }
@@ -459,24 +471,18 @@ class MainActivity : FragmentActivity() {
             )
 
             eyeButton.text = if (passwordVisible) "🙈" else "👁"
-            eyeButton.contentDescription =
-                if (passwordVisible) "Hide password" else "Show password"
         }
 
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(panel)
+            background = rounded(panel, 14)
 
             addView(
                 passwordInput,
-                LinearLayout.LayoutParams(0, dp(54), 1f)
+                LinearLayout.LayoutParams(0, -1, 1f)
             )
-
-            addView(
-                eyeButton,
-                LinearLayout.LayoutParams(dp(55), dp(54))
-            )
+            addView(eyeButton, LinearLayout.LayoutParams(dp(55), -1))
         }
     }
 
@@ -495,95 +501,76 @@ class MainActivity : FragmentActivity() {
             setBackgroundColor(bg)
         }
 
-        val brand = TextView(this).apply {
-            text = "OLAKELLY DEEPS"
-            textSize = 26f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-        }
+        root.addView(
+            text("OLAKELLY DEEPS", 27f, white, true).apply {
+                gravity = Gravity.CENTER
+            }
+        )
 
-        val lockIcon = TextView(this).apply {
-            text = "🔒"
-            textSize = 48f
-            gravity = Gravity.CENTER
-            setPadding(0, dp(35), 0, dp(18))
-        }
+        root.addView(
+            text("🔒", 48f, white).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(35), 0, dp(18))
+            }
+        )
 
-        val heading = TextView(this).apply {
-            text = "App Locked"
-            textSize = 25f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-        }
+        root.addView(
+            text("App Locked", 25f, white, true).apply {
+                gravity = Gravity.CENTER
+            }
+        )
 
-        val description = TextView(this).apply {
-            text = "Welcome back, $username.\nAuthenticate to continue."
-            textSize = 14f
-            setTextColor(muted)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(30))
-        }
+        root.addView(
+            text(
+                "Welcome back, $username.\nAuthenticate to continue.",
+                14f,
+                muted
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(12), 0, dp(30))
+            }
+        )
 
         val biometricButton = Button(this).apply {
-            text = "UNLOCK WITH FINGERPRINT"
+            text = "UNLOCK WITH BIOMETRICS"
             isAllCaps = false
             setTextColor(white)
-            setBackgroundColor(accent)
+            background = rounded(accent, 15)
         }
 
         val passwordButton = Button(this).apply {
             text = "USE PASSWORD INSTEAD"
             isAllCaps = false
             setTextColor(white)
-            setBackgroundColor(panel)
+            background = rounded(panel, 15)
         }
 
-        val biometricManager = BiometricManager.from(this)
-
         val biometricAvailable =
-            biometricManager.canAuthenticate(
+            BiometricManager.from(this).canAuthenticate(
                 BiometricManager.Authenticators.BIOMETRIC_WEAK
             ) == BiometricManager.BIOMETRIC_SUCCESS
 
         biometricButton.isEnabled = biometricAvailable
 
         if (!biometricAvailable) {
-            biometricButton.text = "FINGERPRINT NOT AVAILABLE"
+            biometricButton.text = "BIOMETRICS NOT AVAILABLE"
             biometricButton.alpha = 0.5f
         }
 
-        root.addView(brand)
-        root.addView(lockIcon)
-        root.addView(heading)
-        root.addView(description)
-
         root.addView(
             biometricButton,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(54)
-            )
+            LinearLayout.LayoutParams(-1, dp(54))
         )
 
         root.addView(
             passwordButton,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(54)
-            ).apply {
+            LinearLayout.LayoutParams(-1, dp(54)).apply {
                 topMargin = dp(12)
             }
         )
 
-        biometricButton.setOnClickListener {
-            launchBiometricPrompt()
-        }
-
-        passwordButton.setOnClickListener {
-            showPasswordLock()
-        }
+        biometricButton.setOnClickListener { launchBiometricPrompt() }
+        passwordButton.setOnClickListener { showPasswordLock() }
 
         setContentView(root)
 
@@ -625,7 +612,6 @@ class MainActivity : FragmentActivity() {
                     result: BiometricPrompt.AuthenticationResult
                 ) {
                     super.onAuthenticationSucceeded(result)
-
                     lockPromptShown = false
                     needsUnlock = false
                     showDashboard()
@@ -636,7 +622,6 @@ class MainActivity : FragmentActivity() {
                     errString: CharSequence
                 ) {
                     super.onAuthenticationError(errorCode, errString)
-
                     lockPromptShown = false
 
                     if (
@@ -655,10 +640,9 @@ class MainActivity : FragmentActivity() {
 
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
-
                     Toast.makeText(
                         this@MainActivity,
-                        "Fingerprint not recognised. Try again.",
+                        "Biometric not recognised. Try again.",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -687,35 +671,33 @@ class MainActivity : FragmentActivity() {
             setBackgroundColor(bg)
         }
 
-        val brand = TextView(this).apply {
-            text = "OLAKELLY DEEPS"
-            textSize = 26f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-        }
+        root.addView(
+            text("OLAKELLY DEEPS", 26f, white, true).apply {
+                gravity = Gravity.CENTER
+            }
+        )
 
-        val heading = TextView(this).apply {
-            text = "Unlock your account"
-            textSize = 24f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(25), 0, dp(10))
-        }
+        root.addView(
+            text("Unlock your account", 24f, white, true).apply {
+                setPadding(0, dp(25), 0, dp(10))
+            }
+        )
 
-        val description = TextView(this).apply {
-            text = "Enter your account password to continue."
-            textSize = 14f
-            setTextColor(muted)
-            setPadding(0, 0, 0, dp(20))
-        }
+        root.addView(
+            text(
+                "Enter your account password to continue.",
+                14f,
+                muted
+            ).apply {
+                setPadding(0, 0, 0, dp(20))
+            }
+        )
 
-        val usernameDisplay = TextView(this).apply {
-            text = "Account: $username"
-            textSize = 15f
-            setTextColor(muted)
-            setPadding(0, 0, 0, dp(15))
-        }
+        root.addView(
+            text("Account: $username", 15f, muted).apply {
+                setPadding(0, 0, 0, dp(15))
+            }
+        )
 
         val passwordInput = EditText(this).apply {
             hint = "Password"
@@ -726,45 +708,27 @@ class MainActivity : FragmentActivity() {
             setTextColor(white)
             setHintTextColor(muted)
             setPadding(dp(15), dp(14), dp(15), dp(14))
-            setBackgroundColor(panel)
+            background = rounded(panel, 14)
         }
 
-        val message = TextView(this).apply {
-            textSize = 13f
-            setTextColor(Color.rgb(255, 110, 110))
-            setPadding(0, dp(12), 0, dp(8))
-        }
-
+        val message = text("", 13f, Color.rgb(255, 110, 110))
         val unlockButton = Button(this).apply {
             text = "UNLOCK"
             isAllCaps = false
             setTextColor(white)
-            setBackgroundColor(accent)
+            background = rounded(accent, 15)
         }
 
-        val passwordRow = createPasswordRow(passwordInput)
-
-        root.addView(brand)
-        root.addView(heading)
-        root.addView(description)
-        root.addView(usernameDisplay)
-
         root.addView(
-            passwordRow,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(54)
-            )
+            createPasswordRow(passwordInput),
+            LinearLayout.LayoutParams(-1, dp(54))
         )
 
         root.addView(message)
 
         root.addView(
             unlockButton,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(54)
-            ).apply {
+            LinearLayout.LayoutParams(-1, dp(54)).apply {
                 topMargin = dp(12)
             }
         )
@@ -795,6 +759,8 @@ class MainActivity : FragmentActivity() {
         setContentView(root)
     }
 
+    // PREMIUM DASHBOARD
+
     private fun showDashboard() {
         needsUnlock = false
         lockPromptShown = false
@@ -804,134 +770,304 @@ class MainActivity : FragmentActivity() {
             setBackgroundColor(bg)
         }
 
-        val scroll = ScrollView(this)
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+        }
 
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(35), dp(20), dp(30))
+            setPadding(dp(20), dp(30), dp(20), dp(25))
         }
 
-        val brand = TextView(this).apply {
-            text = "OLAKELLY DEEPS"
-            textSize = 26f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
+        // BRAND HEADER
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
 
-        content.addView(brand)
-
-        val subtitle = TextView(this).apply {
-            text = "Your private AI identity platform"
-            textSize = 14f
-            setTextColor(muted)
-            setPadding(0, dp(6), 0, dp(25))
+        val brandColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
 
-        content.addView(subtitle)
+        brandColumn.addView(
+            text("OLAKELLY", 23f, white, true)
+        )
 
-        val welcome = TextView(this).apply {
-            text = "Welcome, $username"
-            textSize = 23f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-        }
-
-        content.addView(welcome)
-
-        val description = TextView(this).apply {
-            text = if (userRole == "admin") {
-                "Administrator workspace"
-            } else {
-                "Create your digital identity and explore your AI workspace."
+        brandColumn.addView(
+            text("DEEPS  •  AI IDENTITY", 10f, accent, true).apply {
+                setPadding(0, dp(3), 0, 0)
             }
-            textSize = 14f
-            setTextColor(muted)
-            setPadding(0, dp(8), 0, dp(25))
+        )
+
+        val profile = TextView(this).apply {
+            text = "✦"
+            textSize = 22f
+            gravity = Gravity.CENTER
+            setTextColor(white)
+            background = rounded(purple, 17)
         }
 
-        content.addView(description)
-
-        addFeature(
-            content,
-            "LIVE AVATAR",
-            "Your real-time AI avatar workspace",
-            "MAIN FEATURE",
-            true
+        header.addView(
+            brandColumn,
+            LinearLayout.LayoutParams(0, -2, 1f)
         )
 
-        addFeature(
-            content,
+        header.addView(
+            profile,
+            LinearLayout.LayoutParams(dp(46), dp(46))
+        )
+
+        content.addView(header)
+
+        // WELCOME
+
+        content.addView(
+            text("YOUR PRIVATE CREATIVE SPACE", 10f, accent, true).apply {
+                setPadding(0, dp(32), 0, dp(9))
+            }
+        )
+
+        content.addView(
+            text("Welcome back,", 26f, white, true)
+        )
+
+        content.addView(
+            text(username, 25f, accent, true).apply {
+                setPadding(0, dp(2), 0, dp(9))
+            }
+        )
+
+        content.addView(
+            text(
+                "Your digital identity. Your creative world. Your space.",
+                13f,
+                muted
+            ).apply {
+                setPadding(0, 0, 0, dp(25))
+            }
+        )
+
+        // LIVE AVATAR FEATURE
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+            background = gradientBackground()
+            isClickable = true
+            isFocusable = true
+        }
+
+        val heroTop = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val heroLabel = text("YOUR FEATURED EXPERIENCE", 10f, Color.WHITE, true)
+
+        val liveBadge = TextView(this).apply {
+            text = "✦ FEATURED"
+            textSize = 9f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(6), dp(9), dp(6))
+            background = rounded(Color.rgb(105, 78, 185), 20)
+        }
+
+        heroTop.addView(
+            heroLabel,
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+        heroTop.addView(liveBadge)
+        hero.addView(heroTop)
+
+        hero.addView(
+            text("◉", 43f, Color.WHITE, true).apply {
+                setPadding(0, dp(19), 0, dp(5))
+            }
+        )
+
+        hero.addView(
+            text("LIVE AVATAR", 24f, Color.WHITE, true)
+        )
+
+        hero.addView(
+            text(
+                "Bring your digital identity to life with real-time face tracking and avatar experiences.",
+                13f,
+                Color.rgb(222, 216, 255)
+            ).apply {
+                setPadding(0, dp(9), 0, dp(17))
+            }
+        )
+
+        val explore = TextView(this).apply {
+            text = "EXPLORE LIVE AVATAR     →"
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(0, dp(8), 0, dp(5))
+        }
+
+        hero.addView(explore)
+
+        hero.setOnClickListener {
+            openFeature(
+                "LIVE AVATAR",
+                "Your real-time AI avatar workspace"
+            )
+        }
+
+        content.addView(
+            hero,
+            LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(29)
+            }
+        )
+
+        // STUDIO SECTION
+
+        content.addView(
+            text("YOUR STUDIOS", 19f, white, true)
+        )
+
+        content.addView(
+            text(
+                "Everything you need to create and manage your identity.",
+                12f,
+                muted
+            ).apply {
+                setPadding(0, dp(6), 0, dp(17))
+            }
+        )
+
+        val grid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        addFeatureRow(
+            grid,
+            "👤",
             "IDENTITY STUDIO",
-            "Create and manage your digital identity",
-            "IDENTITY"
+            "Your digital identity",
+            "IDENTITY",
+            "Create and manage your digital identity"
         )
 
-        addFeature(
-            content,
+        addFeatureRow(
+            grid,
+            "✧",
             "AI IMAGE STUDIO",
-            "Create images from your ideas",
-            "IMAGES"
+            "Turn ideas into images",
+            "IMAGES",
+            "Create images from your ideas"
         )
 
-        addFeature(
-            content,
+        addFeatureRow(
+            grid,
+            "▶",
             "AI VIDEO STUDIO",
-            "Create videos using your identity",
-            "VIDEOS"
+            "Bring your ideas to video",
+            "VIDEOS",
+            "Create videos using your identity"
         )
 
-        addFeature(
-            content,
+        addFeatureRow(
+            grid,
+            "✦",
             "ANIMATION STUDIO",
-            "Explore animated avatar projects",
-            "ANIMATION"
+            "Explore animated projects",
+            "ANIMATION",
+            "Explore animated avatar projects"
         )
 
-        addFeature(
-            content,
+        addFeatureRow(
+            grid,
+            "▣",
             "MY PROJECTS",
-            "Access your saved creative projects",
-            "PROJECTS"
+            "Your creative library",
+            "PROJECTS",
+            "Access your saved creative projects"
         )
 
         if (userRole == "admin") {
-            addFeature(
-                content,
+            addFeatureRow(
+                grid,
+                "⚙",
                 "ADMINISTRATION",
-                "Manage accounts and user access",
-                "SUPER ADMIN"
+                "Manage accounts and access",
+                "ADMIN",
+                "Manage accounts and user access"
             )
         }
+
+        content.addView(grid)
+
+        // ACCOUNT SECTION
+
+        content.addView(
+            text("YOUR ACCOUNT", 17f, white, true).apply {
+                setPadding(0, dp(25), 0, dp(12))
+            }
+        )
+
+        val accountCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = rounded(panel, 18, border)
+        }
+
+        accountCard.addView(
+            text("SIGNED IN AS", 10f, accent, true)
+        )
+
+        accountCard.addView(
+            text(username, 16f, white, true).apply {
+                setPadding(0, dp(6), 0, dp(4))
+            }
+        )
+
+        accountCard.addView(
+            text(
+                if (userRole == "admin") "Administrator account"
+                else "Private user account",
+                12f,
+                muted
+            )
+        )
+
+        content.addView(accountCard)
 
         val logout = Button(this).apply {
             text = "SIGN OUT"
             isAllCaps = false
-            setTextColor(white)
-            setBackgroundColor(Color.rgb(120, 45, 65))
-            setOnClickListener {
-                signOut()
-            }
+            textSize = 13f
+            setTextColor(Color.rgb(255, 190, 200))
+            background = rounded(Color.rgb(76, 34, 58), 15)
+            setOnClickListener { signOut() }
         }
 
         content.addView(
             logout,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(52)
-            ).apply {
-                topMargin = dp(15)
+            LinearLayout.LayoutParams(-1, dp(52)).apply {
+                topMargin = dp(17)
             }
         )
 
-        val footer = TextView(this).apply {
-            text = "OLAKELLY DEEPS  •  ANDROID"
-            textSize = 11f
-            setTextColor(muted)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(30), 0, dp(10))
-        }
+        content.addView(
+            text("OLAKELLY DEEPS", 12f, muted, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(28), 0, dp(4))
+            }
+        )
 
-        content.addView(footer)
+        content.addView(
+            text("YOUR IDENTITY. YOUR WORLD.", 9f, muted).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, dp(8))
+            }
+        )
 
         scroll.addView(content)
         root.addView(scroll)
@@ -939,63 +1075,86 @@ class MainActivity : FragmentActivity() {
         setContentView(root)
     }
 
-    private fun addFeature(
+    private fun addFeatureRow(
         parent: LinearLayout,
+        icon: String,
         heading: String,
         description: String,
         category: String,
-        featured: Boolean = false
+        destination: String
     ) {
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackgroundColor(
-                if (featured) Color.rgb(39, 34, 82) else panel
-            )
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = rounded(panel, 18, border)
             isClickable = true
             isFocusable = true
         }
 
-        val categoryText = TextView(this).apply {
-            text = category
-            textSize = 10f
-            setTextColor(if (featured) accent else muted)
-            typeface = Typeface.DEFAULT_BOLD
+        val iconBox = TextView(this).apply {
+            text = icon
+            textSize = 24f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(purple, 15)
         }
 
-        val title = TextView(this).apply {
-            text = heading
-            textSize = 18f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(9), 0, dp(5))
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), 0, dp(5), 0)
         }
 
-        val detail = TextView(this).apply {
-            text = description
-            textSize = 13f
-            setTextColor(muted)
-        }
-
-        card.addView(categoryText)
-        card.addView(title)
-        card.addView(detail)
-
-        card.setOnClickListener {
-            Toast.makeText(
-                this,
-                "$heading workspace is coming next.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
+        details.addView(
+            text(heading, 13f, white, true)
         )
 
-        params.bottomMargin = dp(14)
-        parent.addView(card, params)
+        details.addView(
+            text(description, 11f, muted).apply {
+                setPadding(0, dp(5), 0, 0)
+            }
+        )
+
+        val arrow = text("›", 27f, accent, true).apply {
+            gravity = Gravity.CENTER
+        }
+
+        card.addView(
+            iconBox,
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
+
+        card.addView(
+            details,
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
+
+        card.addView(
+            arrow,
+            LinearLayout.LayoutParams(dp(24), dp(40))
+        )
+
+        card.setOnClickListener {
+            openFeature(heading, destination)
+        }
+
+        parent.addView(
+            card,
+            LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(11)
+            }
+        )
+    }
+
+    private fun openFeature(
+        heading: String,
+        description: String
+    ) {
+        Toast.makeText(
+            this,
+            "$heading workspace is coming next.",
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
     private fun signOut() {

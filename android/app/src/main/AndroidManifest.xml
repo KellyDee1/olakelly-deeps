@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -14,9 +15,15 @@
         android:allowBackup="false"
         android:label="OLAKELLY DEEPS"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-<activity
-    android:name=".LiveAvatarActivity"
-    android:exported="false" />
+
+        <activity
+            android:name=".AvatarStudioActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".LiveAvatarActivity"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -29,4 +36,5 @@
         </activity>
 
     </application>
+
 </manifest>

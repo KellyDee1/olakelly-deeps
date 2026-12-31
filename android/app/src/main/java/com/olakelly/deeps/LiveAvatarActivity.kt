@@ -74,15 +74,9 @@ class LiveAvatarActivity : FragmentActivity() {
         cameraExecutor = Executors.newSingleThreadExecutor()
 
         val options = FaceDetectorOptions.Builder()
-            .setPerformanceMode(
-                FaceDetectorOptions.PERFORMANCE_MODE_FAST
-            )
-            .setClassificationMode(
-                FaceDetectorOptions.CLASSIFICATION_MODE_ALL
-            )
-            .setContourMode(
-                FaceDetectorOptions.CONTOUR_MODE_ALL
-            )
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+            .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
+            .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
             .build()
 
         faceDetector = FaceDetection.getClient(options)
@@ -104,10 +98,7 @@ class LiveAvatarActivity : FragmentActivity() {
             text = value
             textSize = size
             setTextColor(color)
-
-            if (bold) {
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-            }
+            if (bold) typeface = android.graphics.Typeface.DEFAULT_BOLD
         }
     }
 
@@ -137,10 +128,7 @@ class LiveAvatarActivity : FragmentActivity() {
         val backButton = makeButton("←  BACK TO DASHBOARD")
         backButton.setOnClickListener { finish() }
 
-        root.addView(
-            backButton,
-            LinearLayout.LayoutParams(-1, dp(46))
-        )
+        root.addView(backButton, LinearLayout.LayoutParams(-1, dp(46)))
 
         root.addView(
             makeText("LIVE AVATAR", 25f, white, true).apply {
@@ -187,11 +175,7 @@ class LiveAvatarActivity : FragmentActivity() {
             }
         )
 
-        avatarLabel = makeText(
-            "Loading your saved photo...",
-            12f,
-            muted
-        ).apply {
+        avatarLabel = makeText("Loading your saved photo...", 12f, muted).apply {
             gravity = Gravity.CENTER
         }
 
@@ -212,8 +196,7 @@ class LiveAvatarActivity : FragmentActivity() {
 
         previewView = PreviewView(this).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
-            implementationMode =
-                PreviewView.ImplementationMode.COMPATIBLE
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
             setBackgroundColor(Color.BLACK)
         }
 
@@ -233,12 +216,7 @@ class LiveAvatarActivity : FragmentActivity() {
             }
         }
 
-        statusText = makeText(
-            "Waiting for camera...",
-            13f,
-            accent,
-            true
-        )
+        statusText = makeText("Waiting for camera...", 13f, accent, true)
 
         trackingText = makeText(
             "Face: Not detected\nHead: --\nEyes: --\nMouth: --\nFacial points: --",
@@ -261,14 +239,11 @@ class LiveAvatarActivity : FragmentActivity() {
         cameraButton = makeButton("START FRONT CAMERA")
         cameraButton.setOnClickListener { requestCameraAccess() }
 
-        root.addView(
-            cameraButton,
-            LinearLayout.LayoutParams(-1, dp(50))
-        )
+        root.addView(cameraButton, LinearLayout.LayoutParams(-1, dp(50)))
 
         root.addView(
             makeText(
-                "Motion engine: smoothing, blink detection, expression and head tracking. Photo animation is a later stage.",
+                "Eye preview: cyan and magenta dots show detected eye contours. Yellow marks the face boundary.",
                 10f,
                 muted
             ).apply {
@@ -284,22 +259,47 @@ class LiveAvatarActivity : FragmentActivity() {
     }
 
     private fun loadSavedAvatar() {
-        val prefs = getSharedPreferences(
-            "deeps_avatar",
-            MODE_PRIVATE
-        )
-
+        val prefs = getSharedPreferences("deeps_avatar", MODE_PRIVATE)
         val savedType = prefs.getString("avatar_type", null)
         val savedUri = prefs.getString("avatar_uri", null)
 
         if (savedType == "photo" && !savedUri.isNullOrBlank()) {
             try {
                 val bitmap = decodeSampledBitmap(Uri.parse(savedUri))
+
                 avatarPreview.clearColorFilter()
-                avatarPreview.setImageDrawable(null)
                 avatarPreview.setImageBitmap(bitmap)
-                avatarLabel.text = "Your saved uploaded photo is ready."
-            } catch (_: Exception) {
+                avatarLabel.text = "Checking eye landmarks..."
+
+                AvatarEyeAnalyzer.analyze(
+                    this,
+                    bitmap
+                ) { landmarks, error ->
+
+                    if (isFinishing || isDestroyed) return@analyze
+
+                    if (landmarks != null && landmarks.hasBothEyes) {
+                        try {
+                            val debugBitmap =
+                                AvatarEyeDebugRenderer.render(
+                                    bitmap,
+                                    landmarks
+                                )
+
+                            avatarPreview.setImageBitmap(debugBitmap)
+                            avatarLabel.text =
+                                "Eye preview ready. Cyan and magenta dots should follow your eyes."
+                        } catch (renderError: Exception) {
+                            avatarLabel.text =
+                                "Preview rendering failed: ${renderError.message}"
+                        }
+                    } else {
+                        avatarLabel.text =
+                            error ?: "Both eye contours were not detected. Try a clearer front-facing photo."
+                    }
+                }
+
+            } catch (error: Exception) {
                 showNoSavedPhoto(
                     "Saved photo could not be opened. Upload it again in Avatar Studio."
                 )
@@ -344,9 +344,7 @@ class LiveAvatarActivity : FragmentActivity() {
     }
 
     private fun showNoSavedPhoto(message: String) {
-        avatarPreview.setImageResource(
-            android.R.drawable.ic_menu_camera
-        )
+        avatarPreview.setImageResource(android.R.drawable.ic_menu_camera)
         avatarPreview.setColorFilter(muted)
         avatarLabel.text = message
     }
@@ -355,10 +353,8 @@ class LiveAvatarActivity : FragmentActivity() {
         val permission = Manifest.permission.CAMERA
 
         if (
-            ContextCompat.checkSelfPermission(
-                this,
-                permission
-            ) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(this, permission) ==
+            PackageManager.PERMISSION_GRANTED
         ) {
             startCamera()
         } else {
@@ -373,8 +369,7 @@ class LiveAvatarActivity : FragmentActivity() {
         cameraButton.isEnabled = false
         cameraButton.text = "CONNECTING..."
 
-        val cameraFuture =
-            ProcessCameraProvider.getInstance(this)
+        val cameraFuture = ProcessCameraProvider.getInstance(this)
 
         cameraFuture.addListener({
             try {
@@ -391,7 +386,6 @@ class LiveAvatarActivity : FragmentActivity() {
                     .build()
 
                 imageAnalysis = analysis
-
                 analysis.setAnalyzer(cameraExecutor) { imageProxy ->
                     analyzeFace(imageProxy)
                 }
@@ -407,13 +401,11 @@ class LiveAvatarActivity : FragmentActivity() {
 
                 statusText.text =
                     "Camera connected. Looking for your face..."
-
                 cameraButton.text = "FACIAL TRACKING ACTIVE"
 
             } catch (error: Exception) {
                 statusText.text =
                     "Camera error: ${error.message ?: "Please try again."}"
-
                 cameraButton.text = "TRY AGAIN"
                 cameraButton.isEnabled = true
             }
@@ -435,14 +427,10 @@ class LiveAvatarActivity : FragmentActivity() {
         )
 
         faceDetector.process(inputImage)
-            .addOnSuccessListener(
-                ContextCompat.getMainExecutor(this)
-            ) { faces ->
+            .addOnSuccessListener(ContextCompat.getMainExecutor(this)) { faces ->
                 updateTracking(faces)
             }
-            .addOnFailureListener(
-                ContextCompat.getMainExecutor(this)
-            ) {
+            .addOnFailureListener(ContextCompat.getMainExecutor(this)) {
                 statusText.text = "Facial tracking encountered an error."
             }
             .addOnCompleteListener {
@@ -453,12 +441,9 @@ class LiveAvatarActivity : FragmentActivity() {
     private fun updateTracking(faces: List<Face>) {
         if (faces.isEmpty()) {
             motionEngine.reset()
-
             statusText.text = "Searching for your face..."
-
             trackingText.text =
                 "Face: Not detected\nHead: --\nEyes: --\nMouth: --\nFacial points: --"
-
             return
         }
 
@@ -472,13 +457,8 @@ class LiveAvatarActivity : FragmentActivity() {
         val rightEye = face.rightEyeOpenProbability
         val smile = face.smilingProbability
 
-        val upperLip = face.getContour(
-            FaceContour.UPPER_LIP_TOP
-        )?.points
-
-        val lowerLip = face.getContour(
-            FaceContour.LOWER_LIP_BOTTOM
-        )?.points
+        val upperLip = face.getContour(FaceContour.UPPER_LIP_TOP)?.points
+        val lowerLip = face.getContour(FaceContour.LOWER_LIP_BOTTOM)?.points
 
         val mouthRatio =
             if (!upperLip.isNullOrEmpty() && !lowerLip.isNullOrEmpty()) {
@@ -520,15 +500,10 @@ class LiveAvatarActivity : FragmentActivity() {
                 "Measuring..."
             }
 
-        val facialPoints = face.allContours.sumOf {
-            it.points.size
-        }
+        val facialPoints = face.allContours.sumOf { it.points.size }
+        val blinkText = if (motion.isBlinking) "Blinking" else "Eyes open"
 
-        val blinkText =
-            if (motion.isBlinking) "Blinking" else "Eyes open"
-
-        statusText.text =
-            "FACE DETECTED • MOTION ENGINE ACTIVE"
+        statusText.text = "FACE DETECTED • MOTION ENGINE ACTIVE"
 
         trackingText.text = String.format(
             Locale.US,

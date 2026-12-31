@@ -1,3 +1,4 @@
+
 package com.olakelly.deeps
 
 import android.os.Bundle
@@ -9,7 +10,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
-import android.view.View
 import android.widget.*
 import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
@@ -956,6 +956,17 @@ class MainActivity : FragmentActivity() {
             "Create and manage your digital identity"
         )
 
+        // NEW AVATAR STUDIO TILE
+
+        addFeatureRow(
+            grid,
+            "👤",
+            "AVATAR STUDIO",
+            "Choose or upload a human avatar",
+            "AVATAR",
+            "Choose or upload your digital human avatar"
+        )
+
         addFeatureRow(
             grid,
             "✧",
@@ -1147,23 +1158,35 @@ class MainActivity : FragmentActivity() {
         )
     }
 
-    private fun openFeature(
-    heading: String,
-    description: String
-) {
-    if (heading.equals("LIVE AVATAR", ignoreCase = true)) {
-        startActivity(
-            Intent(this, LiveAvatarActivity::class.java)
-        )
-        return
-    }
+    // FEATURE NAVIGATION
 
-    Toast.makeText(
-        this,
-        "$heading workspace is coming next.",
-        Toast.LENGTH_SHORT
-    ).show()
-}
+    private fun openFeature(
+        heading: String,
+        description: String
+    ) {
+        when {
+            heading.equals("LIVE AVATAR", ignoreCase = true) -> {
+                startActivity(
+                    Intent(this, LiveAvatarActivity::class.java)
+                )
+            }
+
+            heading.equals("AVATAR STUDIO", ignoreCase = true) ||
+            heading.equals("IDENTITY STUDIO", ignoreCase = true) -> {
+                startActivity(
+                    Intent(this, AvatarStudioActivity::class.java)
+                )
+            }
+
+            else -> {
+                Toast.makeText(
+                    this,
+                    "$heading workspace is coming next.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
 
     private fun signOut() {
         signingOut = true

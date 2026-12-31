@@ -53,6 +53,8 @@ class LiveAvatarActivity : FragmentActivity() {
     private lateinit var cameraExecutor: ExecutorService
     private lateinit var faceDetector: FaceDetector
 
+    private val motionEngine = AvatarMotionEngine()
+
     private val cameraPermissionLauncher =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
@@ -266,7 +268,7 @@ class LiveAvatarActivity : FragmentActivity() {
 
         root.addView(
             makeText(
-                "Facial geometry is being measured on this device. Photo animation is a later stage.",
+                "Motion engine: smoothing, blink detection, expression and head tracking. Photo animation is a later stage.",
                 10f,
                 muted
             ).apply {
@@ -450,6 +452,8 @@ class LiveAvatarActivity : FragmentActivity() {
 
     private fun updateTracking(faces: List<Face>) {
         if (faces.isEmpty()) {
+            motionEngine.reset()
+
             statusText.text = "Searching for your face..."
 
             trackingText.text =
@@ -468,20 +472,6 @@ class LiveAvatarActivity : FragmentActivity() {
         val rightEye = face.rightEyeOpenProbability
         val smile = face.smilingProbability
 
-        val eyeText =
-            if (leftEye != null && rightEye != null) {
-                "Left ${percent(leftEye)} • Right ${percent(rightEye)}"
-            } else {
-                "Measuring..."
-            }
-
-        val smileText =
-            if (smile != null) {
-                "${if (smile > 0.65f) "Smiling" else "Relaxed"} (${percent(smile)})"
-            } else {
-                "Measuring..."
-            }
-
         val upperLip = face.getContour(
             FaceContour.UPPER_LIP_TOP
         )?.points
@@ -490,15 +480,42 @@ class LiveAvatarActivity : FragmentActivity() {
             FaceContour.LOWER_LIP_BOTTOM
         )?.points
 
-        val mouthText =
+        val mouthRatio =
             if (!upperLip.isNullOrEmpty() && !lowerLip.isNullOrEmpty()) {
                 val upperY = upperLip.map { it.y }.average()
                 val lowerY = lowerLip.map { it.y }.average()
-                val ratio =
+
+                (
                     kotlin.math.abs(lowerY - upperY) /
                     face.boundingBox.height().coerceAtLeast(1)
+                ).toFloat().coerceIn(0f, 1f)
+            } else {
+                null
+            }
 
-                "Opening ${(ratio * 100).toInt().coerceIn(0, 100)}%"
+        val motion = motionEngine.update(
+            leftEyeOpen = leftEye,
+            rightEyeOpen = rightEye,
+            mouthOpening = mouthRatio,
+            smileProbability = smile,
+            yawDegrees = yaw,
+            pitchDegrees = pitch,
+            rollDegrees = roll
+        )
+
+        val eyeText =
+            "Left ${percent(motion.leftEyeOpen)} • Right ${percent(motion.rightEyeOpen)}"
+
+        val smileText =
+            if (motion.smile > 0.65f) {
+                "Smiling (${percent(motion.smile)})"
+            } else {
+                "Relaxed (${percent(motion.smile)})"
+            }
+
+        val mouthText =
+            if (mouthRatio != null) {
+                "Opening ${percent(motion.mouthOpen)}"
             } else {
                 "Measuring..."
             }
@@ -507,15 +524,21 @@ class LiveAvatarActivity : FragmentActivity() {
             it.points.size
         }
 
-        statusText.text = "FACE DETECTED • TRACKING ACTIVE"
+        val blinkText =
+            if (motion.isBlinking) "Blinking" else "Eyes open"
+
+        statusText.text =
+            "FACE DETECTED • MOTION ENGINE ACTIVE"
 
         trackingText.text = String.format(
             Locale.US,
-            "Head: Left/Right %.0f° • Up/Down %.0f° • Tilt %.0f°\nEyes: %s\nExpression: %s\nMouth: %s\nFacial points: %d",
-            yaw,
-            pitch,
-            roll,
+            "Head: Left/Right %.2f • Up/Down %.2f • Tilt %.2f\nEyes: %s\nBlink: %s • Count: %d\nExpression: %s\nMouth: %s\nFacial points: %d",
+            motion.headYaw,
+            motion.headPitch,
+            motion.headRoll,
             eyeText,
+            blinkText,
+            motion.blinkCount,
             smileText,
             mouthText,
             facialPoints

@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -14,7 +13,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -26,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.Face
+import com.google.mlkit.vision.face.FaceContour
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
@@ -79,6 +78,9 @@ class LiveAvatarActivity : FragmentActivity() {
             .setClassificationMode(
                 FaceDetectorOptions.CLASSIFICATION_MODE_ALL
             )
+            .setContourMode(
+                FaceDetectorOptions.CONTOUR_MODE_ALL
+            )
             .build()
 
         faceDetector = FaceDetection.getClient(options)
@@ -102,7 +104,7 @@ class LiveAvatarActivity : FragmentActivity() {
             setTextColor(color)
 
             if (bold) {
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
             }
         }
     }
@@ -131,10 +133,7 @@ class LiveAvatarActivity : FragmentActivity() {
         }
 
         val backButton = makeButton("←  BACK TO DASHBOARD")
-
-        backButton.setOnClickListener {
-            finish()
-        }
+        backButton.setOnClickListener { finish() }
 
         root.addView(
             backButton,
@@ -149,7 +148,7 @@ class LiveAvatarActivity : FragmentActivity() {
 
         root.addView(
             makeText(
-                "Your saved photo and real-time face tracking",
+                "Your saved photo and facial movement tracking",
                 13f,
                 muted
             ).apply {
@@ -180,17 +179,14 @@ class LiveAvatarActivity : FragmentActivity() {
 
         avatarCard.addView(
             avatarPreview,
-            LinearLayout.LayoutParams(
-                -1,
-                dp(220)
-            ).apply {
+            LinearLayout.LayoutParams(-1, dp(220)).apply {
                 topMargin = dp(12)
                 bottomMargin = dp(10)
             }
         )
 
         avatarLabel = makeText(
-            "No uploaded photo found. Choose a photo in Avatar Studio.",
+            "Loading your saved photo...",
             12f,
             muted
         ).apply {
@@ -243,7 +239,7 @@ class LiveAvatarActivity : FragmentActivity() {
         )
 
         trackingText = makeText(
-            "Face: Not detected\nHead: --\nEyes: --\nExpression: --",
+            "Face: Not detected\nHead: --\nEyes: --\nMouth: --\nFacial points: --",
             12f,
             white
         ).apply {
@@ -261,10 +257,7 @@ class LiveAvatarActivity : FragmentActivity() {
         )
 
         cameraButton = makeButton("START FRONT CAMERA")
-
-        cameraButton.setOnClickListener {
-            requestCameraAccess()
-        }
+        cameraButton.setOnClickListener { requestCameraAccess() }
 
         root.addView(
             cameraButton,
@@ -273,7 +266,7 @@ class LiveAvatarActivity : FragmentActivity() {
 
         root.addView(
             makeText(
-                "On-device face tracking is active. Avatar animation is the next development stage.",
+                "Facial geometry is being measured on this device. Photo animation is a later stage.",
                 10f,
                 muted
             ).apply {
@@ -299,33 +292,24 @@ class LiveAvatarActivity : FragmentActivity() {
 
         if (savedType == "photo" && !savedUri.isNullOrBlank()) {
             try {
-                val uri = Uri.parse(savedUri)
-                val bitmap = decodeSampledBitmap(uri)
-
+                val bitmap = decodeSampledBitmap(Uri.parse(savedUri))
                 avatarPreview.clearColorFilter()
                 avatarPreview.setImageDrawable(null)
                 avatarPreview.setImageBitmap(bitmap)
-
                 avatarLabel.text = "Your saved uploaded photo is ready."
-
             } catch (_: Exception) {
                 showNoSavedPhoto(
-                    "Saved photo could not be opened. Please upload it again."
+                    "Saved photo could not be opened. Upload it again in Avatar Studio."
                 )
             }
-
-            return
-        }
-
-        if (savedType == "library") {
+        } else if (savedType == "library") {
             avatarLabel.text =
                 "A library profile is selected. Upload a photo in Avatar Studio to use your own portrait."
-            return
+        } else {
+            showNoSavedPhoto(
+                "No uploaded photo found. Choose a photo in Avatar Studio."
+            )
         }
-
-        showNoSavedPhoto(
-            "No uploaded photo found. Choose a photo in Avatar Studio."
-        )
     }
 
     private fun decodeSampledBitmap(uri: Uri): Bitmap {
@@ -337,37 +321,24 @@ class LiveAvatarActivity : FragmentActivity() {
             BitmapFactory.decodeStream(it, null, bounds)
         } ?: throw Exception("Unable to open saved photo")
 
+        var sample = 1
+        val maxDimension = 1200
+
+        while (
+            bounds.outWidth / sample > maxDimension ||
+            bounds.outHeight / sample > maxDimension
+        ) {
+            sample *= 2
+        }
+
         val options = BitmapFactory.Options().apply {
-            inSampleSize = calculateSampleSize(
-                bounds.outWidth,
-                bounds.outHeight
-            )
+            inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
 
         return contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, options)
         } ?: throw Exception("Unable to decode saved photo")
-    }
-
-    private fun calculateSampleSize(
-        width: Int,
-        height: Int
-    ): Int {
-        var sample = 1
-        val maxDimension = 1200
-
-        var halfWidth = width / 2
-        var halfHeight = height / 2
-
-        while (
-            halfWidth / sample >= maxDimension &&
-            halfHeight / sample >= maxDimension
-        ) {
-            sample *= 2
-        }
-
-        return sample.coerceAtLeast(1)
     }
 
     private fun showNoSavedPhoto(message: String) {
@@ -396,7 +367,7 @@ class LiveAvatarActivity : FragmentActivity() {
     }
 
     private fun startCamera() {
-        statusText.text = "Connecting camera and face detector..."
+        statusText.text = "Connecting camera and facial tracker..."
         cameraButton.isEnabled = false
         cameraButton.text = "CONNECTING..."
 
@@ -409,10 +380,7 @@ class LiveAvatarActivity : FragmentActivity() {
                 cameraProvider = provider
 
                 val preview = Preview.Builder().build()
-
-                preview.setSurfaceProvider(
-                    previewView.surfaceProvider
-                )
+                preview.setSurfaceProvider(previewView.surfaceProvider)
 
                 val analysis = ImageAnalysis.Builder()
                     .setBackpressureStrategy(
@@ -438,7 +406,7 @@ class LiveAvatarActivity : FragmentActivity() {
                 statusText.text =
                     "Camera connected. Looking for your face..."
 
-                cameraButton.text = "FACE TRACKING ACTIVE"
+                cameraButton.text = "FACIAL TRACKING ACTIVE"
 
             } catch (error: Exception) {
                 statusText.text =
@@ -473,8 +441,7 @@ class LiveAvatarActivity : FragmentActivity() {
             .addOnFailureListener(
                 ContextCompat.getMainExecutor(this)
             ) {
-                statusText.text =
-                    "Face detection is having trouble."
+                statusText.text = "Facial tracking encountered an error."
             }
             .addOnCompleteListener {
                 imageProxy.close()
@@ -486,7 +453,7 @@ class LiveAvatarActivity : FragmentActivity() {
             statusText.text = "Searching for your face..."
 
             trackingText.text =
-                "Face: Not detected\nHead: --\nEyes: --\nExpression: --"
+                "Face: Not detected\nHead: --\nEyes: --\nMouth: --\nFacial points: --"
 
             return
         }
@@ -508,27 +475,50 @@ class LiveAvatarActivity : FragmentActivity() {
                 "Measuring..."
             }
 
-        val expressionText =
+        val smileText =
             if (smile != null) {
-                if (smile > 0.65f) {
-                    "Smiling"
-                } else {
-                    "Neutral / relaxed"
-                } + " (${percent(smile)})"
+                "${if (smile > 0.65f) "Smiling" else "Relaxed"} (${percent(smile)})"
             } else {
                 "Measuring..."
             }
+
+        val upperLip = face.getContour(
+            FaceContour.UPPER_LIP_TOP
+        )?.points
+
+        val lowerLip = face.getContour(
+            FaceContour.LOWER_LIP_BOTTOM
+        )?.points
+
+        val mouthText =
+            if (!upperLip.isNullOrEmpty() && !lowerLip.isNullOrEmpty()) {
+                val upperY = upperLip.map { it.y }.average()
+                val lowerY = lowerLip.map { it.y }.average()
+                val ratio =
+                    kotlin.math.abs(lowerY - upperY) /
+                    face.boundingBox.height().coerceAtLeast(1)
+
+                "Opening ${(ratio * 100).toInt().coerceIn(0, 100)}%"
+            } else {
+                "Measuring..."
+            }
+
+        val facialPoints = face.allContours.sumOf {
+            it.points.size
+        }
 
         statusText.text = "FACE DETECTED • TRACKING ACTIVE"
 
         trackingText.text = String.format(
             Locale.US,
-            "Head: Left/Right %.0f° • Up/Down %.0f° • Tilt %.0f°\nEyes: %s\nExpression: %s",
+            "Head: Left/Right %.0f° • Up/Down %.0f° • Tilt %.0f°\nEyes: %s\nExpression: %s\nMouth: %s\nFacial points: %d",
             yaw,
             pitch,
             roll,
             eyeText,
-            expressionText
+            smileText,
+            mouthText,
+            facialPoints
         )
     }
 

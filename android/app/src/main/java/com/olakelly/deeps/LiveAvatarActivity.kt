@@ -14,10 +14,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.CameraSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -28,6 +28,7 @@ import com.google.mlkit.vision.face.FaceContour
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -127,7 +128,6 @@ class LiveAvatarActivity : FragmentActivity() {
 
         val backButton = makeButton("←  BACK TO DASHBOARD")
         backButton.setOnClickListener { finish() }
-
         root.addView(backButton, LinearLayout.LayoutParams(-1, dp(46)))
 
         root.addView(
@@ -261,49 +261,51 @@ class LiveAvatarActivity : FragmentActivity() {
     private fun loadSavedAvatar() {
         val prefs = getSharedPreferences("deeps_avatar", MODE_PRIVATE)
         val savedType = prefs.getString("avatar_type", null)
-        val savedUri = prefs.getString("avatar_uri", null)
 
-        if (savedType == "photo" && !savedUri.isNullOrBlank()) {
-            try {
-                val bitmap = decodeSampledBitmap(Uri.parse(savedUri))
+        if (savedType == "photo") {
+            val savedPath = prefs.getString("avatar_file_path", null)
 
-                avatarPreview.clearColorFilter()
-                avatarPreview.setImageBitmap(bitmap)
-                avatarLabel.text = "Checking eye landmarks..."
+            if (!savedPath.isNullOrBlank()) {
+                try {
+                    val file = File(savedPath)
 
-                AvatarEyeAnalyzer.analyze(
-                    this,
-                    bitmap
-                ) { landmarks, error ->
+                    if (file.exists() && file.length() > 0L) {
+                        val bitmap = decodeSampledBitmap(file)
 
-                    if (isFinishing || isDestroyed) return@analyze
+                        avatarPreview.clearColorFilter()
+                        avatarPreview.setImageBitmap(bitmap)
+                        avatarLabel.text = "Checking eye landmarks..."
 
-                    if (landmarks != null && landmarks.hasBothEyes) {
-                        try {
-                            val debugBitmap =
-                                AvatarEyeDebugRenderer.render(
-                                    bitmap,
-                                    landmarks
-                                )
-
-                            avatarPreview.setImageBitmap(debugBitmap)
-                            avatarLabel.text =
-                                "Eye preview ready. Cyan and magenta dots should follow your eyes."
-                        } catch (renderError: Exception) {
-                            avatarLabel.text =
-                                "Preview rendering failed: ${renderError.message}"
-                        }
-                    } else {
-                        avatarLabel.text =
-                            error ?: "Both eye contours were not detected. Try a clearer front-facing photo."
+                        analyzeSavedPhoto(bitmap)
+                        return
                     }
+                } catch (error: Exception) {
+                    avatarLabel.text =
+                        "Saved photo file could not be opened: ${error.message}"
                 }
-
-            } catch (error: Exception) {
-                showNoSavedPhoto(
-                    "Saved photo could not be opened. Upload it again in Avatar Studio."
-                )
             }
+
+            // Compatibility with older saved Gallery URI.
+            val savedUri = prefs.getString("avatar_uri", null)
+
+            if (!savedUri.isNullOrBlank()) {
+                try {
+                    val bitmap = decodeSampledBitmap(Uri.parse(savedUri))
+
+                    avatarPreview.clearColorFilter()
+                    avatarPreview.setImageBitmap(bitmap)
+                    avatarLabel.text = "Checking eye landmarks..."
+
+                    analyzeSavedPhoto(bitmap)
+                    return
+                } catch (_: Exception) {
+                }
+            }
+
+            showNoSavedPhoto(
+                "Saved photo is unavailable. Open Avatar Studio and save your photo again."
+            )
+
         } else if (savedType == "library") {
             avatarLabel.text =
                 "A library profile is selected. Upload a photo in Avatar Studio to use your own portrait."
@@ -312,6 +314,36 @@ class LiveAvatarActivity : FragmentActivity() {
                 "No uploaded photo found. Choose a photo in Avatar Studio."
             )
         }
+    }
+
+    private fun decodeSampledBitmap(file: File): Bitmap {
+        val bounds = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            throw Exception("Invalid saved image")
+        }
+
+        var sample = 1
+        val maxDimension = 1200
+
+        while (
+            bounds.outWidth / sample > maxDimension ||
+            bounds.outHeight / sample > maxDimension
+        ) {
+            sample *= 2
+        }
+
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+
+        return BitmapFactory.decodeFile(file.absolutePath, options)
+            ?: throw Exception("Unable to decode saved image")
     }
 
     private fun decodeSampledBitmap(uri: Uri): Bitmap {
@@ -341,6 +373,29 @@ class LiveAvatarActivity : FragmentActivity() {
         return contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, options)
         } ?: throw Exception("Unable to decode saved photo")
+    }
+
+    private fun analyzeSavedPhoto(bitmap: Bitmap) {
+        AvatarEyeAnalyzer.analyze(this, bitmap) { landmarks, error ->
+            if (isFinishing || isDestroyed) return@analyze
+
+            if (landmarks != null && landmarks.hasBothEyes) {
+                try {
+                    val debugBitmap =
+                        AvatarEyeDebugRenderer.render(bitmap, landmarks)
+
+                    avatarPreview.setImageBitmap(debugBitmap)
+                    avatarLabel.text =
+                        "Eye preview ready. Cyan and magenta dots should follow your eyes."
+                } catch (renderError: Exception) {
+                    avatarLabel.text =
+                        "Preview rendering failed: ${renderError.message}"
+                }
+            } else {
+                avatarLabel.text =
+                    error ?: "Both eye contours were not detected. Try a clearer front-facing photo."
+            }
+        }
     }
 
     private fun showNoSavedPhoto(message: String) {
